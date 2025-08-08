@@ -75,9 +75,9 @@ Project Awavs is a comprehensive and intelligent web application security scanne
 
 ---
 
-## Why Project Arachne?
+## Why Project Awavs?
 
-Project Arachne goes beyond conventional scanners by combining intelligent crawling, context-aware payload generation, and out-of-band detection mechanisms. Its rich automation of proof-of-concept generation and comprehensive reporting make it an essential tool for security researchers, pentesters, and development teams focused on building safer web applications.
+Project Awavs goes beyond conventional scanners by combining intelligent crawling, context-aware payload generation, and out-of-band detection mechanisms. Its rich automation of proof-of-concept generation and comprehensive reporting make it an essential tool for security researchers, pentesters, and development teams focused on building safer web applications.
 
 
 ---
