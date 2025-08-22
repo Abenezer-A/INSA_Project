@@ -1,0 +1,19 @@
+fastapi
+uvicorn[standard]
+gunicorn
+
+# Database and ORM
+sqlalchemy
+psycopg2-binary
+
+# Web Interaction and Parsing
+playwright
+beautifulsoup4
+requests
+httpx
+
+# Background Jobs and Caching
+redis
+rq
+pydantic
+pydantic-settings
