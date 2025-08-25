@@ -1,34 +1,27 @@
-# Use an official Python runtime as a parent image
-FROM python:3.9-slim
+# ==============================
+# Backend Dockerfile (Fixed)
+# ==============================
 
-# Set the working directory in the container
+# Use the official Playwright base image (includes Python + Chromium + deps)
+FROM mcr.microsoft.com/playwright/python:v1.54.0-jammy
+
+# Set work directory
 WORKDIR /app
 
-# Set environment variables
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
+# Install Python dependencies
+COPY backend/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Install system dependencies, including postgresql-client for the wait script
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    libpq-dev \
-    postgresql-client \
-    && rm -rf /var/lib/apt/lists/*
+# Copy backend app code
+COPY backend/app ./app
 
-# Copy and install Python dependencies
-COPY backend/requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir --upgrade pip
-RUN pip install --no-cache-dir -r /app/requirements.txt
+# Copy wait script if needed
+COPY backend/wait-for-it.sh ./wait-for-it.sh
+RUN chmod +x ./wait-for-it.sh
 
-# Install Playwright browsers
-RUN playwright install --with-deps chromium
+# Expose backend port
+EXPOSE 8000
 
-# Copy application code
-COPY backend/app /app/app
+# Run backend server (use wait-for-it if DB is required)
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
-# Copy the wait script and make it executable
-COPY backend/wait-for-it.sh /app/wait-for-it.sh
-RUN chmod +x /app/wait-for-it.sh
-
-# Command to run application, now using the wait script
-CMD ["/app/wait-for-it.sh", "db", "5432", "gunicorn", "-k", "uvicorn.workers.UvicornWorker", "-w", "4", "app.main:app", "--bind", "0.0.0.0:8000"]
