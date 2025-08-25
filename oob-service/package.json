@@ -1,0 +1,14 @@
+{
+  "name": "oob-service",
+  "version": "1.0.0",
+  "description": "Out-of-Band (OOB) interaction server for Awavs.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "Awavs Project",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
