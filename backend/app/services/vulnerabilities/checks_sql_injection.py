@@ -21,7 +21,7 @@ DB_ERROR_INDICATORS = [
 ]
 
 def check_sql_injection_in_url(url: str, verify_ssl: bool, auth: Optional[Dict[str, Any]] = None) -> List[Dict]:
-    """Scans for error-based SQL Injection in URL parameters, with auth and PoC generation."""
+    """Scans for error-based SQL Injection in URL parameters."""
     findings = []
     session = get_authenticated_session(auth)
     params = get_url_params(url)
@@ -33,13 +33,10 @@ def check_sql_injection_in_url(url: str, verify_ssl: bool, auth: Optional[Dict[s
                 response = session.get(test_url, timeout=5, verify=verify_ssl, allow_redirects=False)
                 for error in DB_ERROR_INDICATORS:
                     if error in response.text.lower():
-                        snippet_start = max(0, response.text.lower().find(error) - 70)
-                        snippet_end = min(len(response.text), snippet_start + 140)
-                        evidence_snippet = response.text[snippet_start:snippet_end].strip()
                         findings.append({
                             "type": "SQL Injection (Error-Based)", "severity": "Critical",
                             "url": test_url, "payload": payload,
-                            "evidence": f"Detected error '{error}'. Snippet: ...{evidence_snippet}...",
+                            "evidence": f"Detected database error: '{error}'.",
                             "poc": generate_curl_poc(url=test_url, auth=auth)
                         })
                         return findings
@@ -47,8 +44,43 @@ def check_sql_injection_in_url(url: str, verify_ssl: bool, auth: Optional[Dict[s
                 continue
     return findings
 
+def check_boolean_based_sqli_in_url(url: str, verify_ssl: bool, auth: Optional[Dict[str, Any]] = None) -> List[Dict]:
+    """Scans for boolean-based blind SQL Injection using content differentials."""
+    findings = []
+    session = get_authenticated_session(auth)
+    params = get_url_params(url)
+
+    try:
+        original_res = session.get(url, timeout=5, verify=verify_ssl)
+        original_len = len(original_res.text)
+    except requests.RequestException:
+        return []
+
+    for param in params:
+        for payload_pair in PAYLOADS["sqli_boolean"]:
+            true_payload, false_payload = payload_pair["true"], payload_pair["false"]
+            true_url = build_url_with_payload(url, param, true_payload)
+            false_url = build_url_with_payload(url, param, false_payload)
+            
+            try:
+                true_res = session.get(true_url, timeout=5, verify=verify_ssl)
+                false_res = session.get(false_url, timeout=5, verify=verify_ssl)
+
+                if true_res.ok and false_res.ok and len(true_res.text) != original_len and len(false_res.text) == original_len:
+                    findings.append({
+                        "type": "SQL Injection (Boolean-Based Blind)", "severity": "Critical",
+                        "url": true_url, "payload": true_payload,
+                        "evidence": "Server response differed for TRUE and FALSE conditions, indicating a blind SQLi vulnerability.",
+                        "poc": generate_curl_poc(url=true_url, auth=auth)
+                    })
+                    return findings
+            except requests.RequestException:
+                continue
+    return findings
+
+
 def check_sqli_in_form(base_url: str, form_details: Dict[str, Any], verify_ssl: bool, auth: Optional[Dict[str, Any]] = None) -> List[Dict]:
-    """Tests for error-based SQL Injection in form fields, with auth and PoC generation."""
+    """Tests for error-based SQL Injection in form fields."""
     findings = []
     session = get_authenticated_session(auth)
     action_url = urljoin(base_url, form_details.get("action", ""))
@@ -64,11 +96,7 @@ def check_sqli_in_form(base_url: str, form_details: Dict[str, Any], verify_ssl: 
                          for field in form_details.get("inputs", []) if field.get("name")}
             
             try:
-                if method == "post":
-                    response = session.post(action_url, data=form_data, timeout=10, verify=verify_ssl)
-                else:
-                    response = session.get(action_url, params=form_data, timeout=10, verify=verify_ssl)
-                
+                response = session.request(method, action_url, data=form_data if method == 'post' else None, params=form_data if method == 'get' else None, timeout=10, verify=verify_ssl)
                 for error in DB_ERROR_INDICATORS:
                     if error in response.text.lower():
                         findings.append({
@@ -77,15 +105,13 @@ def check_sqli_in_form(base_url: str, form_details: Dict[str, Any], verify_ssl: 
                             "evidence": f"Field '{input_name}' returned database error '{error}'.",
                             "poc": generate_curl_poc(url=action_url, method=method, data=form_data, auth=auth)
                         })
-                        break
-                else: continue
-                break
+                        return findings
             except requests.RequestException:
                 continue
     return findings
 
 def check_time_based_sqli_in_url(url: str, verify_ssl: bool, auth: Optional[Dict[str, Any]] = None) -> List[Dict]:
-    """Tests for time-based blind SQL injection in URLs, with auth and PoC generation."""
+    """Tests for time-based blind SQL injection in URLs."""
     findings = []
     session = get_authenticated_session(auth)
     params = get_url_params(url)
@@ -119,7 +145,7 @@ def check_time_based_sqli_in_url(url: str, verify_ssl: bool, auth: Optional[Dict
     return findings
 
 def check_time_based_sqli_in_form(base_url: str, form_details: Dict[str, Any], verify_ssl: bool, auth: Optional[Dict[str, Any]] = None) -> List[Dict]:
-    """Tests for time-based blind SQL injection in form fields, with auth and PoC generation."""
+    """Tests for time-based blind SQL injection in form fields."""
     findings = []
     session = get_authenticated_session(auth)
     action_url = urljoin(base_url, form_details.get("action", ""))
@@ -130,10 +156,7 @@ def check_time_based_sqli_in_form(base_url: str, form_details: Dict[str, Any], v
     baseline_data = {field.get("name"): field.get("value", "test") for field in form_details.get("inputs", []) if field.get("name")}
     try:
         start_time = time.time()
-        if method == "post":
-            session.post(action_url, data=baseline_data, timeout=5, verify=verify_ssl)
-        else:
-            session.get(action_url, params=baseline_data, timeout=5, verify=verify_ssl)
+        session.request(method, action_url, data=baseline_data if method == 'post' else None, params=baseline_data if method == 'get' else None, timeout=5, verify=verify_ssl)
         baseline_duration = time.time() - start_time
     except requests.RequestException:
         return []
@@ -147,10 +170,7 @@ def check_time_based_sqli_in_form(base_url: str, form_details: Dict[str, Any], v
             form_data[input_name] = payload
             try:
                 start_time = time.time()
-                if method == "post":
-                    session.post(action_url, data=form_data, timeout=time_delay + 5, verify=verify_ssl)
-                else:
-                    session.get(action_url, params=form_data, timeout=time_delay + 5, verify=verify_ssl)
+                session.request(method, action_url, data=form_data if method == 'post' else None, params=form_data if method == 'get' else None, timeout=time_delay + 5, verify=verify_ssl)
                 response_duration = time.time() - start_time
 
                 if response_duration > baseline_duration + (time_delay * 0.9):

@@ -41,13 +41,15 @@ def create_target(target: schemas.TargetCreate, db: Session = Depends(get_db)):
         db.refresh(db_target)
         return db_target
     except IntegrityError:
-        # If the URL is already in the database, it will violate the 'unique' constraint.
+        # Allow reusing the same URL by returning the existing target instead of erroring.
         db.rollback()
-        # Find the existing target to provide a more helpful error message.
         existing_target = db.query(models.Target).filter(models.Target.url == str(target.url)).first()
-        raise HTTPException(
+        if existing_target:
+            return existing_target
+        else:
+            raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Target URL '{target.url}' already exists with ID {existing_target.id}."
+            detail=f"Target URL '{target.url}' already exists."
         )
 
 

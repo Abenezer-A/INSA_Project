@@ -26,14 +26,11 @@ app = FastAPI(
 # to communicate with this backend API (running on localhost:8000).
 app.add_middleware(
     CORSMiddleware,
-    # In a real production environment, you would restrict this to your frontend's actual domain.
-    # For local development and flexibility, "*" is acceptable.
     allow_origins=["*"],
     allow_credentials=True,
-    allow_methods=["*"],  # Allows all standard HTTP methods (GET, POST, etc.).
-    allow_headers=["*"],  # Allows all headers.
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
-
 
 # --- API Router Registration ---
 

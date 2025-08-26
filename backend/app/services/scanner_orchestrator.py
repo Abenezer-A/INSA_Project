@@ -12,6 +12,7 @@ from app.services import oob_client
 from app.services.fingerprinter import Fingerprinter
 from app.services.vulnerabilities import (
     checks_sql_injection,
+    checks_nosql_injection,
     checks_xss,
     checks_dom_xss,
     checks_bola,
@@ -21,6 +22,10 @@ from app.services.vulnerabilities import (
     checks_open_redirect,
     check_headers
 )
+
+# Lists of technologies to guide the scanner's injection logic
+SQL_TECHNOLOGIES = ["MySQL", "PostgreSQL", "Microsoft SQL Server", "Oracle", "Django"]
+NOSQL_TECHNOLOGIES = ["MongoDB"]
 
 def save_vulnerability(db: Session, scan_id: int, finding: dict):
     """
@@ -85,27 +90,45 @@ async def run_full_scan(scan_id: int, target_url: str):
         
         # --- Step 4: Fingerprinting Phase ---
         print("[Orchestrator] Phase 2: Fingerprinting target technologies...")
+        tech_stack = {}
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True)
             context = await browser.new_context(ignore_https_errors=not verify_ssl)
             page = await context.new_page()
             await page.goto(target_url, wait_until="domcontentloaded", timeout=10000)
             fingerprinter = Fingerprinter(base_url=target_url, verify_ssl=verify_ssl, auth=auth_config)
-            tech_stack = await fingerprinter.run(page) # Assuming fingerprinter is now async
-            # 'tech_stack' is now available for future use (e.g., technology-specific checks)
+            tech_stack = await fingerprinter.run(page)
             await context.close()
             await browser.close()
+        
+        detected_techs = tech_stack.get("technologies", [])
+        is_sql_db_detected = any(tech in SQL_TECHNOLOGIES for tech in detected_techs)
+        is_nosql_db_detected = any(tech in NOSQL_TECHNOLOGIES for tech in detected_techs)
 
         # --- Step 5: Active Scanning Phase (conditional on profile) ---
         print(f"[Orchestrator] Phase 3: Running '{scan_profile}' profile checks...")
+        
+        # For 'INJECTION_ONLY' profile, force injection checks even if fingerprinting fails.
+        run_sql_checks = (scan_profile == "INJECTION_ONLY") or is_sql_db_detected
+        run_nosql_checks = (scan_profile == "INJECTION_ONLY") or is_nosql_db_detected
+
         potential_oob_findings = []
 
         for link in discovered_links:
             if scan_profile in ["FULL", "PASSIVE"]:
                 for finding in check_headers.check_missing_security_headers(link, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
+            
             if scan_profile in ["FULL", "INJECTION_ONLY"]:
-                for finding in checks_sql_injection.check_sql_injection_in_url(link, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
-                for finding in checks_sql_injection.check_time_based_sqli_in_url(link, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
+                if run_sql_checks:
+                    print(f"[Orchestrator] Running SQLi checks on URL: {link}")
+                    for finding in checks_sql_injection.check_sql_injection_in_url(link, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
+                    for finding in checks_sql_injection.check_boolean_based_sqli_in_url(link, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
+                    for finding in checks_sql_injection.check_time_based_sqli_in_url(link, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
+                
+                if run_nosql_checks:
+                    print(f"[Orchestrator] Running NoSQLi checks on URL: {link}")
+                    for finding in checks_nosql_injection.check_nosql_injection_in_url(link, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
+
                 for finding in checks_xss.check_xss_in_url(link, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
                 if dom_xss_scanner:
                     for finding in await dom_xss_scanner.check_url(link): save_vulnerability(db, scan_id, finding)
@@ -118,8 +141,15 @@ async def run_full_scan(scan_id: int, target_url: str):
         if scan_profile in ["FULL", "INJECTION_ONLY"]:
             for form_details in discovered_forms:
                 base_url = form_details['url']
-                for finding in checks_sql_injection.check_sqli_in_form(base_url, form_details, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
-                for finding in checks_sql_injection.check_time_based_sqli_in_form(base_url, form_details, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
+                if run_sql_checks:
+                    print(f"[Orchestrator] Running SQLi checks on form at: {base_url}")
+                    for finding in checks_sql_injection.check_sqli_in_form(base_url, form_details, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
+                    for finding in checks_sql_injection.check_time_based_sqli_in_form(base_url, form_details, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
+                
+                if run_nosql_checks:
+                    print(f"[Orchestrator] Running NoSQLi checks on form at: {base_url}")
+                    for finding in checks_nosql_injection.check_nosql_injection_in_form(base_url, form_details, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
+
                 for finding in checks_xss.check_xss_in_form(base_url, form_details, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
                 for finding in checks_file_upload.check_unrestricted_file_upload(base_url, form_details, verify_ssl, auth=auth_config): save_vulnerability(db, scan_id, finding)
                 potential_oob_findings.extend(checks_ssrf.check_ssrf_in_form(base_url, form_details, verify_ssl, auth=auth_config))

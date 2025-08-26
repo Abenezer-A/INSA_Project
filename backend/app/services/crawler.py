@@ -39,10 +39,11 @@ class SiteCrawler:
         except Exception:
             return False
 
-    def _handle_json_request(self, request: Request):
+    async def _handle_json_request(self, request: Request):
         """Playwright listener to capture API requests that use a JSON body."""
         if self.is_in_scope(request.url) and request.method in ["POST", "PUT", "PATCH"]:
-            content_type = request.header_value("content-type")
+            # FIXED: Awaited the coroutine and made the function async
+            content_type = await request.header_value("content-type")
             if content_type and "application/json" in content_type:
                 try:
                     # Check if this exact endpoint has been seen before to avoid duplicates
@@ -50,12 +51,13 @@ class SiteCrawler:
                         return
                         
                     post_data = request.post_data_json
-                    print(f"[Crawler] Observed JSON request to: {request.method} {request.url}")
-                    self.discovered_json_endpoints.append({
-                        "url": request.url,
-                        "method": request.method,
-                        "json_body": post_data
-                    })
+                    if post_data:
+                        print(f"[Crawler] Observed JSON request to: {request.method} {request.url}")
+                        self.discovered_json_endpoints.append({
+                            "url": request.url,
+                            "method": request.method,
+                            "json_body": post_data
+                        })
                 except Exception: # Catches errors if post_data isn't valid JSON
                     pass
 

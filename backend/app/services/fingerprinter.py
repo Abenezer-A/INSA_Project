@@ -4,6 +4,15 @@ from playwright.async_api import Page
 
 from .vulnerabilities.common.utils import get_authenticated_async_session
 
+DB_SIGNATURES = {
+    "MySQL": ["mysql", "you have an error in your sql syntax"],
+    "PostgreSQL": ["postgresql", "invalid input syntax for type"],
+    "Microsoft SQL Server": ["microsoft ole db", "unclosed quotation mark after the character string"],
+    "Oracle": ["ora-", "oracle error"],
+    "Django": ["csrftoken"],
+    "MongoDB": ["mongodb"] 
+}
+
 class Fingerprinter:
     """
     Identifies technologies and frameworks used by the target application.
@@ -35,15 +44,22 @@ class Fingerprinter:
     async def fingerprint_page_content(self, page: Page):
         """Analyzes page content and cookies for technology signatures."""
         content = await page.content()
+        content_lower = content.lower()
         
         # WordPress check
         if 'name="generator" content="WordPress' in content or "/wp-content/" in content:
             self.results["technologies"].add("WordPress")
             
-        # Django check
+        # Django check (from cookies)
         cookies = await page.context.cookies()
         if any(cookie['name'] == 'csrftoken' for cookie in cookies):
             self.results["technologies"].add("Django")
+
+        # Database checks from content
+        for tech, signatures in DB_SIGNATURES.items():
+            if any(sig in content_lower for sig in signatures):
+                self.results["technologies"].add(tech)
+
 
     async def run(self, page: Page) -> Dict[str, Any]:
         """Runs all fingerprinting checks."""
