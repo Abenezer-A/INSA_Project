@@ -1,9 +1,9 @@
 # ==============================
-# Backend Dockerfile (Fixed)
+# Backend Dockerfile
 # ==============================
 
 # Use the official Playwright base image (includes Python + Chromium + deps)
-FROM mcr.microsoft.com/playwright/python:v1.54.0-jammy
+FROM mcr.microsoft.com/playwright/python:v1.55.0-jammy
 
 # Set work directory
 WORKDIR /app
@@ -15,13 +15,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy backend app code
 COPY backend/app ./app
 
-# Copy wait script if needed
+# Copy wait script
 COPY backend/wait-for-it.sh ./wait-for-it.sh
 RUN chmod +x ./wait-for-it.sh
 
 # Expose backend port
 EXPOSE 8000
 
-# Run backend server (use wait-for-it if DB is required)
+# Run backend server
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
-

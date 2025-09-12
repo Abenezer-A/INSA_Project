@@ -1,16 +1,21 @@
 import httpx
-from typing import Dict, Any, Optional, Set
+from typing import Dict, Any, Optional, Set, List
 from playwright.async_api import Page
+from bs4 import BeautifulSoup
 
 from .vulnerabilities.common.utils import get_authenticated_async_session
 
-DB_SIGNATURES = {
-    "MySQL": ["mysql", "you have an error in your sql syntax"],
-    "PostgreSQL": ["postgresql", "invalid input syntax for type"],
-    "Microsoft SQL Server": ["microsoft ole db", "unclosed quotation mark after the character string"],
-    "Oracle": ["ora-", "oracle error"],
-    "Django": ["csrftoken"],
-    "MongoDB": ["mongodb"] 
+TECH_SIGNATURES = {
+    # Headers
+    "Server": {"nginx": "Nginx", "apache": "Apache", "iis": "IIS", "envoy": "Envoy"},
+    "X-Powered-By": {"express": "ExpressJS", "php": "PHP", "asp.net": "ASP.NET"},
+    # Cookies
+    "csrftoken": "Django", "sessionid": "Django", "wp_": "WordPress",
+    # HTML Content
+    'name="generator" content="WordPress': "WordPress",
+    "/wp-content/": "WordPress",
+    'id="__next"': "Next.js",
+    'ng-version': "Angular",
 }
 
 class Fingerprinter:
@@ -23,51 +28,46 @@ class Fingerprinter:
         self.verify_ssl = verify_ssl
         self.results: Dict[str, Any] = {"technologies": set()}
 
-    async def fingerprint_headers(self):
-        """Analyzes HTTP headers for technology signatures."""
+    async def fingerprint(self, page: Page) -> List[str]:
+        """Runs all fingerprinting checks and returns a list of identified technologies."""
+        print("[Fingerprinter] Starting technology fingerprinting...")
+        
+        # 1. Fingerprint from HTTP Headers
         try:
             async with get_authenticated_async_session(self.auth, verify=self.verify_ssl) as client:
                 response = await client.head(self.base_url, timeout=10, follow_redirects=True)
-                server = response.headers.get("Server")
-                powered_by = response.headers.get("X-Powered-By")
-                if server: self.results["server"] = server
-                if powered_by: self.results["powered_by"] = powered_by
-                
-                # Basic checks
-                if server and "nginx" in server.lower(): self.results["technologies"].add("Nginx")
-                if server and "apache" in server.lower(): self.results["technologies"].add("Apache")
-                if powered_by and "express" in powered_by.lower(): self.results["technologies"].add("ExpressJS")
-            
+                for header, signatures in TECH_SIGNATURES.items():
+                    if isinstance(signatures, dict) and header in response.headers:
+                        header_value = response.headers[header].lower()
+                        for sig, tech in signatures.items():
+                            if sig in header_value:
+                                self.results["technologies"].add(tech)
         except httpx.RequestError as e:
             print(f"[Fingerprinter] Could not fetch headers: {e}")
 
-    async def fingerprint_page_content(self, page: Page):
-        """Analyzes page content and cookies for technology signatures."""
-        content = await page.content()
-        content_lower = content.lower()
-        
-        # WordPress check
-        if 'name="generator" content="WordPress' in content or "/wp-content/" in content:
-            self.results["technologies"].add("WordPress")
-            
-        # Django check (from cookies)
+        # 2. Fingerprint from Cookies
         cookies = await page.context.cookies()
-        if any(cookie['name'] == 'csrftoken' for cookie in cookies):
-            self.results["technologies"].add("Django")
+        for cookie in cookies:
+            cookie_name = cookie['name'].lower()
+            for sig, tech in TECH_SIGNATURES.items():
+                if not isinstance(tech, dict) and sig in cookie_name:
+                     self.results["technologies"].add(tech)
 
-        # Database checks from content
-        for tech, signatures in DB_SIGNATURES.items():
-            if any(sig in content_lower for sig in signatures):
+        # 3. Fingerprint from HTML Content
+        content = await page.content()
+        for sig, tech in TECH_SIGNATURES.items():
+             if not isinstance(tech, dict) and sig in content:
                 self.results["technologies"].add(tech)
 
-
-    async def run(self, page: Page) -> Dict[str, Any]:
-        """Runs all fingerprinting checks."""
-        print("[Fingerprinter] Starting technology fingerprinting...")
-        await self.fingerprint_headers()
-        await self.fingerprint_page_content(page)
+        # 4. Fingerprint from Script Tags (React, Vue, etc.)
+        soup = BeautifulSoup(content, 'html.parser')
+        scripts = soup.find_all('script')
+        for script in scripts:
+            if script.get('src') and 'react' in script.get('src'):
+                self.results["technologies"].add('React')
+            if script.get('src') and 'vue' in script.get('src'):
+                self.results["technologies"].add('Vue.js')
         
-        # Convert set to list for JSON serialization
-        self.results["technologies"] = list(self.results["technologies"])
-        print(f"[Fingerprinter] Finished. Results: {self.results}")
-        return self.results
+        tech_list = list(self.results["technologies"])
+        print(f"[Fingerprinter] Finished. Identified: {tech_list}")
+        return tech_list

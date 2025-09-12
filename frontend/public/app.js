@@ -1,322 +1,266 @@
-// --- START OF FILE frontend/public/app.js ---
-document.addEventListener('DOMContentLoaded', () => {
-    // State
-    let scans = [];
-    let severityChart;
-  
-    // --- Elements ---
-    const scanForm = document.getElementById('scanForm');
-    const formMsg = document.getElementById('formMsg');
-    const scanTableBody = document.getElementById('scanTableBody');
-    const scanCount = document.getElementById('scanCount');
-    const refreshBtn = document.getElementById('refreshBtn');
-    const drawer = document.getElementById('drawer');
-    const drawerBackdrop = document.getElementById('drawer-backdrop');
-    const drawerContent = document.getElementById('drawerContent');
-    const drawerTitle = document.getElementById('drawerTitle');
-    const drawerClose = document.getElementById('drawerClose');
-    const noResults = document.getElementById('noResults');
-    const searchInput = document.getElementById('searchInput');
-    const statusFilter = document.getElementById('statusFilter');
-    const severityFilter = document.getElementById('severityFilter');
-    const clearFilters = document.getElementById('clearFilters');
-    const downloadPdfBtn = document.getElementById('downloadPdfBtn');
-  
-    // --- API Configuration ---
-    const API_BASE_URL = '/api/v1';
-  
-    // --- Utility Functions ---
-    const formatDate = (dateString) => {
-      if (!dateString) return 'N/A';
-      return new Date(dateString).toLocaleString();
-    };
-  
-    const getStatusBadge = (status) => {
-      const colors = {
-        STARTED: 'bg-blue-100 text-blue-800',
-        COMPLETED: 'bg-green-100 text-green-800',
-        FAILED: 'bg-red-100 text-red-800',
-      };
-      return `<span class="px-2 py-1 text-xs font-medium rounded-full ${colors[status] || 'bg-gray-100 text-gray-800'}">${status}</span>`;
-    };
-  
-    const getSeverityBadge = (severity) => {
-        const colors = {
-          Critical: 'bg-red-600 text-white',
-          High: 'bg-orange-500 text-white',
-          Medium: 'bg-yellow-400 text-black',
-          Low: 'bg-blue-400 text-white',
-          Info: 'bg-gray-400 text-white',
-        };
-        return `<span class="px-2 py-1 text-xs font-semibold rounded-full ${colors[severity] || 'bg-gray-400 text-white'}">${severity}</span>`;
-    };
-  
-  
-    // --- Data Fetching ---
-    const fetchScans = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/scans/?limit=100`);
-        if (!response.ok) throw new Error('Failed to fetch scans');
-        scans = await response.json();
-        applyFilters(); 
-        updateSeverityChart(scans);
-      } catch (error) {
-        console.error('Error fetching scans:', error);
-        scanTableBody.innerHTML = `<tr><td colspan="7" class="text-center text-red-500 p-4">Error loading scans.</td></tr>`;
-      }
-    };
-  
-    // --- Rendering ---
-    const renderScans = (scansToRender) => {
-        scanTableBody.innerHTML = '';
-        if (scansToRender.length === 0) {
-            noResults.classList.remove('hidden');
-        } else {
-            noResults.classList.add('hidden');
-        }
-  
-        scansToRender.forEach(scan => {
-            const row = document.createElement('tr');
-            row.className = 'hover:bg-slate-50';
-            row.innerHTML = `
-                <td class="px-5 py-3">${scan.id}</td>
-                <td class="px-5 py-3 max-w-xs truncate" title="${scan.target.url}">${scan.target.url}</td>
-                <td class="px-5 py-3">${getStatusBadge(scan.status)}</td>
-                <td class="px-5 py-3">${scan.profile}</td>
-                <td class="px-5 py-3">${formatDate(scan.created_at)}</td>
-                <td class="px-5 py-3 font-medium">${scan.vulnerabilities.length}</td>
-                <td class="px-5 py-3 flex items-center gap-2">
-                    <button class="view-details-btn px-3 py-1 text-sm bg-slate-200 hover:bg-slate-300 rounded-lg" data-scan-id="${scan.id}">Details</button>
-                    <button class="delete-target-btn px-3 py-1 text-sm bg-red-100 text-red-700 hover:bg-red-200 rounded-lg" data-target-id="${scan.target.id}" data-target-url="${scan.target.url}">Delete Target</button>
-                </td>
-            `;
-            scanTableBody.appendChild(row);
-        });
-        scanCount.textContent = `${scansToRender.length} scan(s)`;
-    };
-  
-    const updateSeverityChart = (scans) => {
-        const counts = { Critical: 0, High: 0, Medium: 0, Low: 0, Info: 0 };
-        scans.forEach(scan => {
-            scan.vulnerabilities.forEach(vuln => {
-                if (counts.hasOwnProperty(vuln.severity)) {
-                    counts[vuln.severity]++;
-                }
-            });
-        });
-  
-        const chartData = {
-            labels: Object.keys(counts),
-            datasets: [{
-                label: 'Vulnerability Count',
-                data: Object.values(counts),
-                backgroundColor: ['#DC2626', '#F97316', '#FACC15', '#3B82F6', '#9CA3AF'],
-            }]
-        };
-  
-        if (severityChart) severityChart.destroy();
-  
-        const ctx = document.getElementById('severityChart').getContext('2d');
-        severityChart = new Chart(ctx, {
-            type: 'doughnut',
-            data: chartData,
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'right' }
-                }
-            }
-        });
-    };
-  
-    // --- Filtering Logic ---
-    const applyFilters = () => {
-        const searchTerm = searchInput.value.toLowerCase();
-        const status = statusFilter.value;
-        const severity = severityFilter.value;
+const API_BASE = '/api/v1';
 
-        const filteredScans = scans.filter(scan => {
-            const matchesSearch = searchTerm === '' ||
-                scan.target.url.toLowerCase().includes(searchTerm) ||
-                scan.status.toLowerCase().includes(searchTerm) ||
-                scan.vulnerabilities.some(v => v.type.toLowerCase().includes(searchTerm));
+// UI helpers
+const $ = (sel) => document.querySelector(sel);
+const create = (tag, cls) => { const el = document.createElement(tag); if (cls) el.className = cls; return el; };
 
-            const matchesStatus = status === '' || scan.status === status;
+async function fetchJSON(url, options={}) {
+  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
 
-            const matchesSeverity = severity === '' || scan.vulnerabilities.some(v => v.severity === severity);
+// Charts
+let severityChart;
+function updateSeverityChart(scans) {
+  const counts = { CRITICAL:0, HIGH:0, MEDIUM:0, LOW:0, INFO:0 };
+  scans.forEach(s => (s.vulnerabilities || []).forEach(v => { counts[v.severity.toUpperCase()] = (counts[v.severity.toUpperCase()]||0)+1; }));
+  const ctx = document.getElementById('severityChart').getContext('2d');
+  const data = [counts.CRITICAL, counts.HIGH, counts.MEDIUM, counts.LOW, counts.INFO];
+  if (severityChart) severityChart.destroy();
+  severityChart = new Chart(ctx, { type:'bar', data:{ labels:Object.keys(counts), datasets:[{ label:'Vulnerabilities', data }] } });
+}
 
-            return matchesSearch && matchesStatus && matchesSeverity;
-        });
+// Render scans table
+function renderScans(scans) {
+  window.__scans = scans; // Cache for filtering and details view
+  const tbody = $('#scanTableBody');
+  tbody.innerHTML = '';
+  const q = $('#searchInput').value.toLowerCase();
+  const statusF = $('#statusFilter').value;
+  const sevF = $('#severityFilter').value;
 
-        renderScans(filteredScans);
-    };
+  const filtered = scans.filter(s => {
+    const joined = JSON.stringify(s).toLowerCase();
+    const has = !q || joined.includes(q);
+    const statusOk = !statusF || s.status === statusF;
+    const sevOk = !sevF || (s.vulnerabilities||[]).some(v => v.severity.toUpperCase() === sevF);
+    return has && statusOk && sevOk;
+  });
 
+  $('#scanCount').textContent = `${filtered.length} / ${scans.length} shown`;
 
-    // --- Event Handlers ---
-    scanForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const url = document.getElementById('targetUrl').value;
-        const profile = document.getElementById('profile').value;
-        formMsg.textContent = 'Starting scan...';
-        formMsg.className = 'mt-3 text-sm text-blue-600';
-  
-        try {
-            const response = await fetch(`${API_BASE_URL}/targets/`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url }),
-            });
-            const target = await response.json();
-  
-            const scanResponse = await fetch(`${API_BASE_URL}/scans/`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ target_id: target.id, profile }),
-            });
-  
-            if (scanResponse.status === 202) {
-                formMsg.textContent = `Scan #${(await scanResponse.json()).id} started successfully!`;
-                formMsg.className = 'mt-3 text-sm text-green-600';
-                fetchScans();
-            } else {
-                throw new Error('Failed to start scan.');
-            }
-        } catch (error) {
-            console.error('Error starting scan:', error);
-            formMsg.textContent = 'Error: Could not start scan.';
-            formMsg.className = 'mt-3 text-sm text-red-600';
-        }
-    });
-  
-    refreshBtn.addEventListener('click', fetchScans);
+  for (const s of filtered) {
+    const tr = create('tr', 'border-t');
+    tr.innerHTML = `
+      <td class="px-5 py-3">${s.id}</td>
+      <td class="px-5 py-3"><div class="truncate max-w-xs" title="${s.target.url}">${s.target.url}</div></td>
+      <td class="px-5 py-3"><span class="px-2 py-1 rounded-lg ${badge(s.status)}">${s.status}</span></td>
+      <td class="px-5 py-3">${s.profile}</td>
+      <td class="px-5 py-3">${new Date(s.created_at).toLocaleString()}</td>
+      <td class="px-5 py-3">${(s.vulnerabilities||[]).length}</td>
+      <td class="px-5 py-3 flex gap-2">
+        <button class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300" data-action="details" data-id="${s.id}">Details</button>
+        <button class="px-2 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700" data-action="rescan" data-url="${s.target.url}" data-profile="${s.profile}">Re-scan</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
 
-    // Filter event listeners
-    searchInput.addEventListener('input', applyFilters);
-    statusFilter.addEventListener('change', applyFilters);
-    severityFilter.addEventListener('change', applyFilters);
-    clearFilters.addEventListener('click', () => {
-        searchInput.value = '';
-        statusFilter.value = '';
-        severityFilter.value = '';
-        applyFilters();
-    });
+function badge(status) {
+  switch (status) {
+    case 'COMPLETED': return 'bg-green-100 text-green-800';
+    case 'FAILED': return 'bg-red-100 text-red-800';
+    case 'RUNNING': return 'bg-yellow-100 text-yellow-800 animate-pulse';
+    default: return 'bg-slate-100 text-slate-800';
+  }
+}
 
-    // Event delegation for details and delete buttons
-    scanTableBody.addEventListener('click', async (e) => {
-        const target = e.target;
-        if (target.classList.contains('view-details-btn')) {
-            const scanId = target.dataset.scanId;
-            await showScanDetails(scanId);
-        }
-        if (target.classList.contains('delete-target-btn')) {
-            const targetId = target.dataset.targetId;
-            const targetUrl = target.dataset.targetUrl;
-            if (confirm(`Are you sure you want to delete the target "${targetUrl}" and ALL of its associated scans? This action cannot be undone.`)) {
-                await deleteTarget(targetId);
-            }
-        }
-    });
-  
-    const deleteTarget = async (targetId) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/targets/${targetId}`, {
-                method: 'DELETE',
-            });
-            if (response.ok) {
-                alert('Target and associated scans deleted successfully.');
-                fetchScans();
-            } else {
-                throw new Error('Failed to delete target.');
-            }
-        } catch (error) {
-            console.error('Error deleting target:', error);
-            alert('An error occurred while deleting the target.');
-        }
-    };
-  
-    const showScanDetails = async (scanId) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/scans/${scanId}/report`);
-            const report = await response.json();
-            drawerTitle.textContent = `Scan #${report.scan_summary.scan_id} - Report`;
-            
-            let content = `
-                <div id="reportContent">
-                    <h2 class="text-2xl font-bold mb-4">Scan Report</h2>
-                    <div class="grid grid-cols-2 gap-4 mb-6 bg-slate-50 p-4 rounded-lg">
-                        <div><strong>Target:</strong> <a href="${report.scan_summary.target_url}" target="_blank" class="text-indigo-600 break-all">${report.scan_summary.target_url}</a></div>
-                        <div><strong>Status:</strong> ${getStatusBadge(report.scan_summary.status)}</div>
-                        <div><strong>Profile:</strong> ${report.scan_summary.scan_profile}</div>
-                        <div><strong>Total Vulnerabilities:</strong> ${report.scan_summary.total_vulnerabilities}</div>
-                        <div><strong>Started:</strong> ${formatDate(report.scan_summary.started_at)}</div>
-                        <div><strong>Completed:</strong> ${formatDate(report.scan_summary.completed_at)}</div>
-                    </div>
-                    <h3 class="text-xl font-semibold border-t pt-4 mt-4">Findings (${report.vulnerabilities.length})</h3>
-                </div>
-            `;
-  
-            if (report.vulnerabilities.length > 0) {
-                const findingsList = document.createElement('div');
-                findingsList.className = 'space-y-4 mt-4';
-                report.vulnerabilities.forEach(v => {
-                    const vulnDiv = document.createElement('div');
-                    vulnDiv.className = 'border rounded-lg p-4';
-                    vulnDiv.innerHTML = `
-                        <div class="flex items-center gap-3">
-                            ${getSeverityBadge(v.severity)}
-                            <h4 class="font-semibold text-md">${v.type}</h4>
-                        </div>
-                        <p class="text-slate-600 mt-2 break-all"><strong>URL:</strong> ${v.url}</p>
-                        <p class="text-slate-600 mt-1"><strong>Evidence:</strong> ${v.evidence || 'N/A'}</p>
-                        <p class="text-slate-600 mt-1"><strong>Payload:</strong> <code class="bg-slate-100 p-1 rounded-md text-xs">${v.payload || 'N/A'}</code></p>
-                        <details class="mt-2 text-xs">
-                            <summary class="cursor-pointer">Show Proof-of-Concept</summary>
-                            <pre class="bg-slate-800 text-white p-3 rounded-md mt-1 overflow-x-auto"><code>${v.poc || 'No PoC available.'}</code></pre>
-                        </details>
-                    `;
-                    findingsList.appendChild(vulnDiv);
-                });
-                drawerContent.innerHTML = content;
-                drawerContent.querySelector('#reportContent').appendChild(findingsList);
-            } else {
-                drawerContent.innerHTML = content + '<p class="mt-4 text-slate-500">No vulnerabilities found in this scan.</p>';
-            }
-  
-            drawer.classList.remove('hidden');
-            drawerBackdrop.classList.remove('hidden');
-        } catch (error) {
-            console.error('Error fetching scan details:', error);
-            alert('Could not load scan details.');
-        }
-    };
-  
-    drawerClose.addEventListener('click', () => {
-        drawer.classList.add('hidden');
-        drawerBackdrop.classList.add('hidden');
-    });
+async function loadScans() {
+  try {
+    // CORRECTED: Added trailing slash to prevent 307 redirect
+    const scans = await fetchJSON(`${API_BASE}/scans/?limit=200`);
+    renderScans(scans);
+    updateSeverityChart(scans);
+  } catch (e) {
+    console.error("Failed to load scans:", e);
+    $('#scanTableBody').innerHTML = `<tr><td colspan="7" class="text-center p-5 text-red-500">Error loading scans. Is the backend running and accessible?</td></tr>`;
+  }
+}
 
-    drawerBackdrop.addEventListener('click', () => {
-        drawer.classList.add('hidden');
-        drawerBackdrop.classList.add('hidden');
-    });
-
-    downloadPdfBtn.addEventListener('click', () => {
-        const { jsPDF } = window.jspdf;
-        const reportContent = document.getElementById('reportContent');
-        const scanId = drawerTitle.textContent.split(' ')[1];
-        
-        html2canvas(reportContent, { scale: 2 }).then(canvas => {
-            const imgData = canvas.toDataURL('image/png');
-            const pdf = new jsPDF('p', 'mm', 'a4');
-            const pdfWidth = pdf.internal.pageSize.getWidth();
-            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-            pdf.save(`Awavs-Scan-Report-${scanId}.pdf`);
-        });
-    });
-  
-    // --- Initial Load ---
-    fetchScans();
-    setInterval(fetchScans, 15000); // Auto-refresh
+// Attach row actions ONCE
+$('#scanTableBody').addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('button'); if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === 'details') {
+      const id = btn.dataset.id;
+      const scanData = (window.__scans || []).find(s => s.id == id);
+      if (scanData) openDrawer(renderReport(scanData));
+    } else if (action === 'rescan') {
+      const url = btn.dataset.url;
+      const profile = btn.dataset.profile;
+      await createScan(url, profile);
+    }
 });
+
+
+function renderReport(scan) {
+  const wrap = create('div');
+  const vulns = scan.vulnerabilities || [];
+
+  // --- Header ---
+  const h2 = create('h2', 'text-xl font-semibold mb-1');
+  h2.textContent = `Scan #${scan.id}`;
+  const p = create('p', 'text-slate-500 mb-4 break-all');
+  p.textContent = scan.target?.url || '';
+  wrap.append(h2, p);
+
+  // --- Stats Grid ---
+  const grid = create('div', 'grid md:grid-cols-2 gap-4 mb-6');
+  const createStat = (label, value) => {
+    const div = create('div', 'p-4 bg-slate-50 rounded-xl');
+    const labelDiv = create('div', 'text-slate-500');
+    labelDiv.textContent = label;
+    const valueDiv = create('div', 'font-semibold');
+    valueDiv.textContent = value;
+    div.append(labelDiv, valueDiv);
+    return div;
+  };
+  grid.append(
+    createStat('Status', scan.status),
+    createStat('Profile', scan.profile),
+    createStat('Created', new Date(scan.created_at).toLocaleString()),
+    createStat('Vulnerabilities', vulns.length)
+  );
+  wrap.appendChild(grid);
+
+  // --- Findings Section ---
+  const h3 = create('h3', 'font-semibold mb-2');
+  h3.textContent = 'Findings';
+  const findingsWrap = create('div', 'space-y-4');
+  
+  if (vulns.length > 0) {
+    const severityOrder = { "CRITICAL": 5, "HIGH": 4, "MEDIUM": 3, "LOW": 2, "INFO": 1 };
+    vulns.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
+
+    vulns.forEach(v => {
+      const card = create('div', 'border rounded-xl p-4 bg-white shadow-sm');
+      
+      const cardHeader = create('div', 'flex items-center justify-between');
+      const typeDiv = create('div', 'font-semibold text-lg');
+      typeDiv.textContent = v.type;
+      const severitySpan = create('span', `px-2 py-1 rounded-lg ${badgeFromSeverity(v.severity)}`);
+      severitySpan.textContent = v.severity;
+      cardHeader.append(typeDiv, severitySpan);
+      
+      const urlDiv = create('div', 'text-sm text-slate-600 mt-1 break-all');
+      urlDiv.textContent = v.url || '';
+      
+      card.append(cardHeader, urlDiv);
+      
+      if (v.payload) {
+        const payloadHeader = create('h4', 'text-sm font-bold text-slate-600 mt-4 mb-1');
+        payloadHeader.textContent = 'Payload Used';
+        const payloadPre = create('pre', 'bg-slate-100 p-2 rounded overflow-x-auto text-xs');
+        payloadPre.textContent = v.payload;
+        card.append(payloadHeader, payloadPre);
+      }
+
+      if (v.evidence) {
+        const evidenceHeader = create('h4', 'text-sm font-bold text-slate-600 mt-4 mb-1');
+        evidenceHeader.textContent = 'AI Analysis & Remediation';
+        const evidenceBlock = create('div', 'text-sm p-3 bg-blue-50/50 border border-blue-200 rounded prose');
+        
+        let currentList = null;
+        v.evidence.split('\n').forEach(line => {
+            line = line.trim();
+            if (line.startsWith('**') && line.endsWith('**')) {
+                if (currentList) { evidenceBlock.appendChild(currentList); currentList = null; }
+                const strong = create('strong', 'block mt-2 font-semibold text-slate-800');
+                strong.textContent = line.replace(/\*/g, '').trim();
+                evidenceBlock.appendChild(strong);
+            } else if (line.startsWith('* ') || line.startsWith('- ')) {
+                if (!currentList) currentList = create('ul', 'list-disc pl-5 mt-1');
+                const li = create('li');
+                li.textContent = line.substring(2);
+                currentList.appendChild(li);
+            } else if (line.startsWith('```')) {
+            } else if (line) {
+                if (currentList) { evidenceBlock.appendChild(currentList); currentList = null; }
+                const p = create('p', 'my-1');
+                p.textContent = line;
+                evidenceBlock.appendChild(p);
+            }
+        });
+        if (currentList) evidenceBlock.appendChild(currentList);
+
+        card.append(evidenceHeader, evidenceBlock);
+      }
+
+      if (v.poc) {
+        const pocHeader = create('h4', 'text-sm font-bold text-slate-600 mt-4 mb-1');
+        pocHeader.textContent = 'Proof of Concept (cURL)';
+        const pocPre = create('pre', 'bg-slate-800 text-white p-2 rounded mt-2 overflow-x-auto text-xs');
+        pocPre.textContent = v.poc;
+        card.append(pocHeader, pocPre);
+      }
+      
+      findingsWrap.appendChild(card);
+    });
+  } else {
+    const noVulnsP = create('p', 'text-slate-500');
+    noVulnsP.textContent = 'No vulnerabilities found.';
+    findingsWrap.appendChild(noVulnsP);
+  }
+  
+  wrap.append(h3, findingsWrap);
+  return wrap;
+}
+
+function badgeFromSeverity(sev) {
+  switch (sev.toUpperCase()) {
+    case 'CRITICAL': return 'bg-red-100 text-red-800';
+    case 'HIGH': return 'bg-orange-100 text-orange-800';
+    case 'MEDIUM': return 'bg-amber-100 text-amber-800';
+    case 'LOW': return 'bg-blue-100 text-blue-800';
+    default: return 'bg-slate-100 text-slate-800';
+  }
+}
+
+function openDrawer(content) {
+  $('#drawerContent').innerHTML = '';
+  $('#drawerContent').appendChild(content);
+  $('#drawer').classList.remove('hidden');
+}
+$('#drawerClose').onclick = () => $('#drawer').classList.add('hidden');
+
+async function createScan(url, profile) {
+  const body = JSON.stringify({ url, profile });
+  $('#formMsg').textContent = 'Starting scan...';
+  try {
+    // CORRECTED: Added trailing slash to prevent 307 redirect
+    await fetchJSON(`${API_BASE}/scans/`, { method:'POST', body });
+    $('#formMsg').textContent = 'Scan started successfully!';
+    setTimeout(() => {
+        $('#formMsg').textContent = '';
+        loadScans();
+    }, 2000);
+  } catch (e) {
+    $('#formMsg').textContent = 'Error: ' + e.message;
+  }
+}
+
+$('#scanForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = $('#targetUrl').value.trim();
+  const profile = $('#profile').value;
+  if (!url) return;
+  await createScan(url, profile);
+});
+
+$('#refreshBtn').onclick = loadScans;
+$('#clearFilters').onclick = () => {
+  $('#searchInput').value=''; $('#statusFilter').value=''; $('#severityFilter').value='';
+  renderScans(window.__scans||[]);
+};
+
+['#searchInput','#statusFilter','#severityFilter'].forEach(sel => {
+  document.querySelector(sel).addEventListener('input', () => renderScans(window.__scans||[]));
+});
+
+async function init() {
+    await loadScans();
+    setInterval(loadScans, 15000);
+}
+init();

@@ -7,7 +7,7 @@ sqlalchemy
 psycopg2-binary
 
 # Web Interaction and Parsing
-playwright
+playwright==1.55.0
 beautifulsoup4
 requests
 httpx
@@ -17,3 +17,9 @@ redis
 rq
 pydantic
 pydantic-settings
+
+# PDF Generation Library
+reportlab
+
+# Google Generative AI
+google-generativeai

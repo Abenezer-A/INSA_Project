@@ -29,7 +29,6 @@ def check_nosql_injection_in_url(url: str, verify_ssl: bool, auth: Optional[Dict
             test_url = build_url_with_payload(url, param, payload)
             try:
                 response = session.get(test_url, timeout=5, verify=verify_ssl, allow_redirects=False)
-                # A successful injection might return a different content length (e.g., more or fewer results)
                 if response.ok and len(response.text) != baseline_len:
                     findings.append({
                         "type": "NoSQL Injection (URL)", "severity": "High",
@@ -37,7 +36,7 @@ def check_nosql_injection_in_url(url: str, verify_ssl: bool, auth: Optional[Dict
                         "evidence": f"Response length ({len(response.text)}) differed from baseline ({baseline_len}), indicating the query was manipulated.",
                         "poc": generate_curl_poc(url=test_url, auth=auth)
                     })
-                    return findings # Return early on first finding for this parameter
+                    return findings
             except requests.RequestException:
                 continue
     return findings
@@ -61,7 +60,6 @@ def check_nosql_injection_in_form(base_url: str, form_details: Dict[str, Any], v
         baseline_len = len(baseline_res.text)
     except requests.RequestException:
         return []
-
 
     for input_field in injectable_fields:
         input_name = input_field.get("name")

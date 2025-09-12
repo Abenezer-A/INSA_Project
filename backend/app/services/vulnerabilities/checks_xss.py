@@ -3,6 +3,7 @@ from typing import List, Dict, Any, Optional
 from urllib.parse import urljoin
 
 # Local application imports
+from app.services import gemini_analyzer
 from .common.payloads import PAYLOADS, generate_stored_xss_probe
 from .common.utils import (
     get_url_params, build_url_with_payload, get_injectable_fields, 
@@ -15,8 +16,13 @@ def check_xss_in_url(url: str, verify_ssl: bool, auth: Optional[Dict[str, Any]] 
     session = get_authenticated_session(auth)
     params = get_url_params(url)
 
+    # --- ADAPTIVE PAYLOAD GENERATION ---
+    static_payloads = PAYLOADS["xss"]
+    ai_payloads = gemini_analyzer.generate_adaptive_payloads("Reflected XSS")
+    combined_payloads = static_payloads + ai_payloads
+
     for param in params:
-        for payload in PAYLOADS["xss"]:
+        for payload in combined_payloads:
             test_url = build_url_with_payload(url, param, payload)
             try:
                 response = session.get(test_url, timeout=5, verify=verify_ssl, allow_redirects=False)
@@ -30,7 +36,7 @@ def check_xss_in_url(url: str, verify_ssl: bool, auth: Optional[Dict[str, Any]] 
                         "evidence": f"Payload reflected in response. Snippet: ...{evidence_snippet}...",
                         "poc": generate_curl_poc(url=test_url, auth=auth)
                     })
-                    return findings
+                    return findings # Return on first successful payload for this parameter
             except requests.RequestException:
                 continue
     return findings
@@ -42,12 +48,14 @@ def check_xss_in_form(base_url: str, form_details: Dict[str, Any], verify_ssl: b
     action_url = urljoin(base_url, form_details.get("action", ""))
     method = form_details.get("method", "get").lower()
     injectable_fields = get_injectable_fields(form_details)
+    
+    combined_payloads = PAYLOADS["xss"] + gemini_analyzer.generate_adaptive_payloads("Reflected XSS in Form")
 
     for input_field in injectable_fields:
         input_name = input_field.get("name")
         if not input_name: continue
 
-        for payload in PAYLOADS["xss"]:
+        for payload in combined_payloads:
             form_data = {field.get("name"): payload if field.get("name") == input_name else field.get("value", "test")
                          for field in form_details.get("inputs", []) if field.get("name")}
             
@@ -64,7 +72,7 @@ def check_xss_in_form(base_url: str, form_details: Dict[str, Any], verify_ssl: b
                         "evidence": f"Payload reflected for field '{input_name}'.",
                         "poc": generate_curl_poc(url=action_url, method=method, data=form_data, auth=auth)
                     })
-                    break
+                    break # Move to next input field
             except requests.RequestException:
                 continue
     return findings
@@ -95,7 +103,6 @@ def inject_stored_xss_probes(form_details: Dict[str, Any], verify_ssl: bool, aut
             else:
                 session.get(action_url, params=form_data, timeout=10, verify=verify_ssl)
             
-            # If the submission was successful, log the probe and how to reproduce it
             probes[probe] = {
                 "injection_url": action_url,
                 "injection_param": input_name,

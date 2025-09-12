@@ -1,17 +1,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-# Local application imports
-from app.api.endpoints import targets, scans, health  # Import the new health endpoint router
+from app.api.endpoints import scans, health
 from app.core.config import settings
 from app.db.session import engine
 from app.db import models
 
-# Creates the database tables based on the models defined in `app/db/models.py`.
-# This is useful for development. For production, a migration tool like Alembic is recommended.
+# This command creates the database tables based on the models defined in db/models.py
+# It will run the first time the application starts.
 models.Base.metadata.create_all(bind=engine)
 
-# Initialize the FastAPI application instance with metadata
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="An advanced, API-driven web vulnerability scanner.",
@@ -21,32 +19,25 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# Set up Cross-Origin Resource Sharing (CORS) middleware.
-# This is essential for allowing the React frontend (running on localhost:3000)
-# to communicate with this backend API (running on localhost:8000).
+# RE-ADDED: This middleware is a robust safeguard. It allows the frontend
+# origin to access the API, providing a fallback if the Nginx proxy is ever
+# misconfigured or bypassed (e.g., in development).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:4000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # --- API Router Registration ---
-
-# Include the main application routers for managing targets and scans.
-app.include_router(targets.router, prefix=f"{settings.API_V1_STR}/targets", tags=["Targets"])
+# This includes the routes defined in the 'scans' and 'health' endpoint files.
 app.include_router(scans.router, prefix=f"{settings.API_V1_STR}/scans", tags=["Scans"])
-
-# Include the new health check router.
-# This provides an unauthenticated endpoint for monitoring system status.
 app.include_router(health.router, prefix="/health", tags=["Health"])
 
-
-# Define a root endpoint for a simple welcome message or initial API check.
 @app.get("/", tags=["Root"])
 def read_root():
     """
-    Root endpoint for the API. Provides a simple welcome message.
+    A simple root endpoint to confirm the API is running.
     """
     return {"message": f"Welcome to the {settings.PROJECT_NAME} API"}

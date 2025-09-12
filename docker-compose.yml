@@ -8,7 +8,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     ports:
-      - "8000:8000" # <-- FIXED: Changed from 9090 to 8000 for consistency
+      - "8000:8000"
     volumes:
       - ./backend/app:/app/app
     env_file:
@@ -17,13 +17,13 @@ services:
       - db
       - redis
 
-  # --- Frontend Service (React User Interface) ---
+  # --- Frontend Service (Vanilla JS User Interface) ---
   frontend:
     build:
       context: .
       dockerfile: frontend/Dockerfile
     ports:
-      - "3000:80"
+      - "4000:80"
     depends_on:
       - backend
 

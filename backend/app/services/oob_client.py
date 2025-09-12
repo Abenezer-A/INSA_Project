@@ -2,7 +2,6 @@ import requests
 import uuid
 from typing import Tuple
 
-# UPDATED: Import settings instead of using a hardcoded constant
 from app.core.config import settings
 
 def generate_oob_payload() -> Tuple[str, str]:
@@ -13,7 +12,6 @@ def generate_oob_payload() -> Tuple[str, str]:
 
 def register_token(token: str) -> bool:
     """Registers the token with the OOB service."""
-    # UPDATED: Use the configurable URL from settings
     url = f"{settings.OOB_SERVICE_URL}/register"
     try:
         response = requests.post(url, json={"token": token}, timeout=5)
@@ -28,7 +26,6 @@ def register_token(token: str) -> bool:
 
 def verify_oob_interaction(token: str) -> bool:
     """Checks with the OOB service if an interaction has occurred."""
-    # UPDATED: Use the configurable URL from settings
     url = f"{settings.OOB_SERVICE_URL}/verify"
     try:
         response = requests.get(url, params={"token": token}, timeout=5)

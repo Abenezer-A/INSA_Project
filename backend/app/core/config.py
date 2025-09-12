@@ -1,6 +1,5 @@
-# New import
 from pydantic_settings import BaseSettings
-from pydantic import AnyUrl
+from pydantic import AnyUrl, SecretStr
 
 class Settings(BaseSettings):
     """
@@ -15,8 +14,11 @@ class Settings(BaseSettings):
     # Redis configuration for background jobs (RQ)
     REDIS_URL: AnyUrl
 
-    # OOB Service URL, now configurable via .env file
-    OOB_SERVICE_URL: AnyUrl = "http://oob-service:8080" # <-- ADDED
+    # OOB Service URL
+    OOB_SERVICE_URL: AnyUrl = "http://oob-service:8080"
+
+    # Google Gemini API Key
+    GOOGLE_API_KEY: SecretStr
 
     class Config:
         case_sensitive = True

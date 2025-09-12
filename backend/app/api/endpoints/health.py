@@ -29,7 +29,7 @@ def health_check(db: Session = Depends(get_db)):
 
     # Check Redis
     try:
-        redis_conn = redis.from_url(settings.REDIS_URL, decode_responses=True)
+        redis_conn = redis.from_url(str(settings.REDIS_URL), decode_responses=True)
         redis_conn.ping()
         services["redis"] = "ok"
     except Exception:
@@ -38,7 +38,7 @@ def health_check(db: Session = Depends(get_db)):
     # Check OOB Service
     try:
         response = requests.get(str(settings.OOB_SERVICE_URL), timeout=5)
-        if response.ok:
+        if response.ok or response.status_code == 404: # 404 is OK, means service is running
             services["oob_service"] = "ok"
         else:
             overall_status = "error"

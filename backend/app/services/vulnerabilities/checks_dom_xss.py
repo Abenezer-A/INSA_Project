@@ -5,13 +5,10 @@ from urllib.parse import urlparse
 from .common.payloads import PAYLOADS
 
 class DOMXSSScanner:
-    """
-    A class-based scanner for DOM XSS that manages a single browser instance
-    for efficiency across an entire scan.
-    """
-    def __init__(self, verify_ssl: bool, auth: Optional[Dict[str, Any]] = None):
+    def __init__(self, verify_ssl: bool, auth: Optional[Dict[str, Any]] = None, base_url: Optional[str] = None):
         self.verify_ssl = verify_ssl
         self.auth = auth
+        self.base_url = base_url # Added to derive cookie domain
         self.playwright: Optional[Playwright] = None
         self.browser: Optional[Browser] = None
         self.context: Optional[BrowserContext] = None
@@ -19,7 +16,6 @@ class DOMXSSScanner:
         self.dialog_triggered_message: Optional[str] = None
 
     async def start(self):
-        """Initializes the browser instance asynchronously."""
         print("[DOM XSS Scanner] Initializing browser instance...")
         self.playwright = await async_playwright().start()
         self.browser = await self.playwright.chromium.launch(headless=True)
@@ -28,10 +24,11 @@ class DOMXSSScanner:
         if self.auth:
             method = self.auth.get("method")
             creds = self.auth.get("credentials")
-            if method == "cookie" and creds:
+            if method == "cookie" and creds and self.base_url:
+                domain = urlparse(self.base_url).netloc
                 cookie = {
                     "name": creds.get("name", ""), "value": creds.get("value", ""),
-                    "domain": urlparse(creds.get("domain", "")).netloc or ".example.com", # Domain is required
+                    "domain": domain,
                     "path": "/"
                 }
                 context_options["storage_state"] = {"cookies": [cookie]}
@@ -43,17 +40,13 @@ class DOMXSSScanner:
         
         self.page.on("dialog", self._handle_dialog)
         print("[DOM XSS Scanner] Browser initialized successfully.")
-
+    
     def _handle_dialog(self, dialog):
-        """Internal listener to capture dialog events."""
         print(f"[DOM XSS Scanner] Dialog triggered with message: {dialog.message}")
         self.dialog_triggered_message = dialog.message
         dialog.dismiss()
 
     async def check_url(self, url: str) -> List[Dict]:
-        """
-        Tests a single URL for DOM-based XSS by injecting payloads into the URL fragment.
-        """
         if not self.page:
             return []
             
@@ -81,7 +74,6 @@ class DOMXSSScanner:
         return findings
 
     async def close(self):
-        """Gracefully closes all browser resources."""
         print("[DOM XSS Scanner] Closing browser instance.")
         if self.context: await self.context.close()
         if self.browser: await self.browser.close()

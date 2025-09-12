@@ -1,11 +1,28 @@
-# --- frontend/Dockerfile ---
+# --- STAGE 1: Build Stage ---
+# Use a Node image to install dependencies and build our static CSS
+FROM node:18-alpine AS build
 
-# Use an official lightweight Nginx image
+WORKDIR /usr/src/app
+
+# Copy config files and install dev dependencies
+COPY frontend/package*.json ./
+COPY frontend/tailwind.config.js ./
+RUN npm install
+
+# Copy source files (HTML, JS, and source CSS)
+COPY frontend/public/ ./public/
+COPY frontend/src/ ./src/
+
+# Run the build script to generate the final CSS file
+RUN npm run build:css
+
+
+# --- STAGE 2: Production Stage ---
+# Use a lightweight Nginx image to serve the built assets
 FROM nginx:1.23-alpine
 
-# Copy the static assets from the public folder.
-# This now includes index.html and our new app.js
-COPY frontend/public/ /usr/share/nginx/html
+# Copy the static assets (HTML, JS, and the BUILT CSS) from the build stage
+COPY --from=build /usr/src/app/public/ /usr/share/nginx/html
 
 # Remove the default Nginx configuration
 RUN rm /etc/nginx/conf.d/default.conf

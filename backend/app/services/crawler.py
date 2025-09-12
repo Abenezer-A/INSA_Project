@@ -20,36 +20,27 @@ class SiteCrawler:
         self.domain = urlparse(base_url).netloc
         self.auth_creds = auth_creds
         
-        # Sets to store unique discovered assets
         self.visited_urls: Set[str] = set()
         self.discovered_links: Set[str] = {base_url}
         self.discovered_forms: List[Dict[str, Any]] = []
         self.discovered_scripts: Set[str] = set()
         self.discovered_json_endpoints: List[Dict[str, Any]] = []
-
-        # Regex to find API-like paths in JavaScript code.
         self.api_regex = re.compile(r'["\'](/[\w\d/_-]*?(?:api|data|v[1-9]+)[\w\d/_-]+?)["\']')
 
     def is_in_scope(self, url: str) -> bool:
-        """Checks if a URL is within the same domain as the base URL."""
         try:
-            # Clean up URL fragment before checking scope
             normalized_url = urljoin(url, urlparse(url).path)
             return urlparse(normalized_url).netloc == self.domain
         except Exception:
             return False
 
     async def _handle_json_request(self, request: Request):
-        """Playwright listener to capture API requests that use a JSON body."""
         if self.is_in_scope(request.url) and request.method in ["POST", "PUT", "PATCH"]:
-            # FIXED: Awaited the coroutine and made the function async
             content_type = await request.header_value("content-type")
             if content_type and "application/json" in content_type:
                 try:
-                    # Check if this exact endpoint has been seen before to avoid duplicates
                     if any(e['url'] == request.url and e['method'] == request.method for e in self.discovered_json_endpoints):
                         return
-                        
                     post_data = request.post_data_json
                     if post_data:
                         print(f"[Crawler] Observed JSON request to: {request.method} {request.url}")
@@ -58,11 +49,10 @@ class SiteCrawler:
                             "method": request.method,
                             "json_body": post_data
                         })
-                except Exception: # Catches errors if post_data isn't valid JSON
+                except Exception:
                     pass
 
     async def parse_forms(self, page: Page, current_url: str):
-        """Finds and parses all forms on the current page."""
         forms = await page.locator("form").all()
         for form_locator in forms:
             form_details = {
@@ -77,23 +67,19 @@ class SiteCrawler:
                     "type": await input_locator.get_attribute("type") or "text",
                     "value": await input_locator.get_attribute("value"),
                 })
-            # Add the URL where the form was found for context
             form_details['url'] = current_url 
             self.discovered_forms.append(form_details)
 
     async def discover_scripts(self, page: Page):
-        """Finds all external JavaScript files on the page."""
         scripts = await page.locator("script[src]").all()
         for script in scripts:
             src = await script.get_attribute("src")
             if src:
                 script_url = urljoin(self.base_url, src)
                 if self.is_in_scope(script_url) and script_url not in self.discovered_scripts:
-                    print(f"[Crawler] Discovered script: {script_url}")
                     self.discovered_scripts.add(script_url)
 
     def find_endpoints_in_js(self, js_content: str):
-        """Uses regex to find potential API endpoints in JS code."""
         endpoints = self.api_regex.findall(js_content)
         for endpoint in endpoints:
             full_url = urljoin(self.base_url, endpoint)
@@ -101,17 +87,45 @@ class SiteCrawler:
                 print(f"[Crawler] Found potential API endpoint in JS: {full_url}")
                 self.discovered_links.add(full_url)
 
-    async def crawl(self, verify_ssl: bool, page_content_handler: Optional[Callable[[str, str], None]] = None):
-        """
-        Starts the crawling process. Optionally takes a handler to process the
-        content of each visited page, for detection purposes (e.g., Stored XSS).
-        """
-        urls_to_visit = list(self.discovered_links)
+    # --- THIS FUNCTION IS CORRECTED ---
+    async def interact_with_page(self, page: Page):
+        """Finds and clicks on all relevant elements to discover new content."""
+        selectors = "a[href], button, input[type='submit'], input[type='button']"
         
+        # CORRECTED: First, get the count of elements. This is an awaitable operation.
+        count = await page.locator(selectors).count()
+        
+        # CORRECTED: Loop from 0 to count-1. This is a robust way to handle
+        # DOM changes, as we re-locate the element on each iteration.
+        for i in range(count):
+            try:
+                # CORRECTED: Get the locator for the nth element. This is NOT awaitable.
+                element = page.locator(selectors).nth(i)
+                
+                if await element.is_visible() and await element.is_enabled():
+                    await element.click(timeout=5000)
+                    await page.wait_for_load_state("networkidle", timeout=5000)
+                    
+                    # After clicking, always re-discover links
+                    await self.discover_new_links(page)
+            except Error as e:
+                print(f"[Crawler] Interaction error (safe to ignore): {e}")
+                await self.discover_new_links(page)
+
+    async def discover_new_links(self, page: Page):
+        """Helper to find all 'a[href]' links on the current page state."""
+        links = await page.locator("a[href]").all()
+        for link in links:
+            href = await link.get_attribute("href")
+            if href and not href.strip().startswith(('mailto:', 'tel:', 'javascript:')):
+                absolute_link = urljoin(self.base_url, href.strip())
+                if self.is_in_scope(absolute_link) and absolute_link not in self.discovered_links:
+                    print(f"[Crawler] Discovered new link: {absolute_link}")
+                    self.discovered_links.add(absolute_link)
+
+    async def crawl(self, verify_ssl: bool, page_content_handler: Optional[Callable[[str, str], None]] = None):
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True)
-            
-            # --- Configure Browser Context with Authentication ---
             context_options = {"ignore_https_errors": not verify_ssl}
             if self.auth_creds:
                 method = self.auth_creds.get("method")
@@ -125,11 +139,10 @@ class SiteCrawler:
             context = await browser.new_context(**context_options)
             page = await context.new_page()
             
-            # --- Set up the network listener for discovery mode ---
             if page_content_handler is None:
                 page.on("request", self._handle_json_request)
             
-            # --- Main Crawling Loop ---
+            urls_to_visit = list(self.discovered_links)
             while urls_to_visit:
                 url = urls_to_visit.pop(0)
                 if url in self.visited_urls or not self.is_in_scope(url):
@@ -141,26 +154,22 @@ class SiteCrawler:
                 try:
                     await page.goto(url, wait_until="domcontentloaded", timeout=10000)
                     
-                    # --- DETECTION or DISCOVERY ---
                     if page_content_handler:
-                        # In detection mode, we just visit and process content.
                         page_content_handler(url, await page.content())
                     else:
-                        # In discovery mode, we find new assets.
                         await self.discover_scripts(page)
                         await self.parse_forms(page, url)
-                        links = await page.locator("a[href]").all()
-                        for link in links:
-                            href = await link.get_attribute("href")
-                            if href and not href.strip().startswith(('mailto:', 'tel:', 'javascript:')):
-                                absolute_link = urljoin(self.base_url, href.strip())
-                                if self.is_in_scope(absolute_link) and absolute_link not in self.visited_urls and absolute_link not in urls_to_visit:
-                                    self.discovered_links.add(absolute_link)
-                                    urls_to_visit.append(absolute_link)
+                        await self.discover_new_links(page)
+                        
+                        print(f"[Crawler] Starting interaction phase on: {url}")
+                        await self.interact_with_page(page)
+
+                        for link in self.discovered_links:
+                            if link not in self.visited_urls and link not in urls_to_visit:
+                                urls_to_visit.append(link)
                 except Error as e:
                     print(f"[Crawler] Playwright Error visiting {url}: {e}")
             
-            # --- Cleanup and Post-Crawl Analysis ---
             if page_content_handler is None:
                 page.remove_listener("request", self._handle_json_request)
             await context.close()

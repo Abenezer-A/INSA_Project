@@ -1,62 +1,60 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit'); // FIXED: Import rate-limit package
 const app = express();
 const HTTP_PORT = 8080;
+const TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // FIXED: 24 hour Time-To-Live for tokens
 
-// Use Express's built-in JSON parser for request bodies
 app.use(express.json());
 
 /**
  * In-memory data store for tracking tokens and their interactions.
- * In a production system, this would be replaced with a database like Redis.
- * The structure is a Map where:
+ * Structure is a Map where:
  *   key = secret_token (string)
- *   value = { interacted: boolean, timestamp: Date | null }
+ *   value = { interacted: boolean, timestamp: Date | null, registeredAt: Date }
  */
 const interactionStore = new Map();
 
+// FIXED: Add rate limiting to all API endpoints to prevent abuse and DoS.
+const apiLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutes
+	max: 100, // Limit each IP to 100 requests per window
+	standardHeaders: true,
+	legacyHeaders: false,
+});
+app.use(apiLimiter);
+
 /**
  * Middleware to catch all incoming interactions.
- * This runs for every request and checks if the hostname corresponds to a registered token.
  */
 app.use((req, res, next) => {
-    // Extract the subdomain, which should be the secret token
-    const host = req.get('host'); // e.g., "abcde-123.awavs.oob:8080"
+    const host = req.get('host');
     const token = host.split('.')[0];
-
-    // If the token exists in our store, mark it as interacted
     if (interactionStore.has(token)) {
         const interaction = interactionStore.get(token);
         interaction.interacted = true;
         interaction.timestamp = new Date();
         interactionStore.set(token, interaction);
-        
         console.log(`[OOB Server] Interaction DETECTED for token: ${token}`);
     }
-    
-    // Continue to the next middleware or route handler
     next();
 });
 
 /**
  * Endpoint to register a new token for tracking.
- * POST /register
- * Body: { "token": "your-secret-token" }
  */
 app.post('/register', (req, res) => {
     const { token } = req.body;
     if (!token) {
         return res.status(400).json({ error: 'Token is required' });
     }
-
-    // Initialize the token in our store
-    interactionStore.set(token, { interacted: false, timestamp: null });
+    // FIXED: Store registration timestamp for TTL cleanup.
+    interactionStore.set(token, { interacted: false, timestamp: null, registeredAt: new Date() });
     console.log(`[OOB Server] Registered new token: ${token}`);
     res.status(201).json({ message: 'Token registered successfully' });
 });
 
 /**
  * Endpoint to verify if an interaction has occurred for a given token.
- * GET /verify?token=your-secret-token
  */
 app.get('/verify', (req, res) => {
     const { token } = req.query;
@@ -76,13 +74,23 @@ app.get('/verify', (req, res) => {
     });
 });
 
-/**
- * A simple endpoint to view all logged interactions for debugging.
- */
-app.get('/logs', (req, res) => {
-    const logs = Object.fromEntries(interactionStore);
-    res.status(200).json(logs);
-});
+// FIXED: Removed the insecure /logs endpoint that caused information disclosure.
+
+// FIXED: Add a periodic cleanup function to remove expired tokens and prevent memory exhaustion.
+function cleanupExpiredTokens() {
+    const now = new Date();
+    for (const [token, data] of interactionStore.entries()) {
+        const age = now - data.registeredAt;
+        if (age > TOKEN_TTL_MS) {
+            interactionStore.delete(token);
+            console.log(`[OOB Server] Cleaned up expired token: ${token}`);
+        }
+    }
+}
+
+// Run cleanup every 30 minutes
+setInterval(cleanupExpiredTokens, 30 * 60 * 1000);
+
 
 app.listen(HTTP_PORT, () => {
     console.log(`[OOB Server] Advanced OOB service listening on port ${HTTP_PORT}`);

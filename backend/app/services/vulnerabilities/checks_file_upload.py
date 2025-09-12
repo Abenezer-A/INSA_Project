@@ -3,7 +3,6 @@ import io
 from typing import List, Dict, Any, Optional
 from urllib.parse import urljoin
 
-# Local application imports
 from .common.utils import get_authenticated_session, generate_curl_poc
 
 def check_unrestricted_file_upload(base_url: str, form_details: Dict[str, Any], verify_ssl: bool, auth: Optional[Dict[str, Any]] = None) -> List[Dict]:
@@ -46,7 +45,6 @@ def check_unrestricted_file_upload(base_url: str, form_details: Dict[str, Any], 
         try:
             check_resp = session.get(test_url, timeout=5, verify=verify_ssl)
             if check_resp.status_code == 200 and 'AWAVS_VULNERABLE_UPLOAD' in check_resp.text:
-                # Construct a descriptive PoC for file upload
                 poc_command = (f'echo "{test_file_content.decode()}" > {test_filename} && '
                                f"curl -v -X POST '{action_url}' "
                                f"-F '{file_field_name}=@{test_filename}'")
