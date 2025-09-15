@@ -9,11 +9,13 @@ COPY frontend/package*.json ./
 COPY frontend/tailwind.config.js ./
 RUN npm install
 
-# Copy source files (HTML, JS, and source CSS)
-COPY frontend/public/ ./public/
-COPY frontend/src/ ./src/
+# Copy the source CSS file
+COPY frontend/input.css ./input.css
 
-# Run the build script to generate the final CSS file
+# Copy the public directory which contains HTML and JS
+COPY frontend/public/ ./public/
+
+# Run the build script to generate the final CSS file inside the public directory
 RUN npm run build:css
 
 
@@ -21,7 +23,7 @@ RUN npm run build:css
 # Use a lightweight Nginx image to serve the built assets
 FROM nginx:1.23-alpine
 
-# Copy the static assets (HTML, JS, and the BUILT CSS) from the build stage
+# Copy ONLY the static assets (HTML, JS, and the BUILT CSS) from the build stage
 COPY --from=build /usr/src/app/public/ /usr/share/nginx/html
 
 # Remove the default Nginx configuration

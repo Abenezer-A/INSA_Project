@@ -37,7 +37,7 @@ services:
     env_file:
       - .env
 
-  # --- Redis Service (for Caching and Background Job Queues) ---
+  # --- Redis Service (for Caching, Job Queues, and OOB) ---
   redis:
     image: redis:7-alpine
 
@@ -48,6 +48,8 @@ services:
       dockerfile: oob-service/Dockerfile
     ports:
       - "8085:8080"
+    depends_on: # Added dependency on redis
+      - redis
 
 # --- Named Volumes ---
 # Defines the named volume used by the PostgreSQL service for persistent data storage.
