@@ -26,11 +26,25 @@ def get_injectable_fields(form_details: Dict[str, Any]) -> List[Dict[str, Any]]:
         if inp.get("type") in ["text", "search", "email", "password", "textarea", "hidden", "url"]
     ]
 
+# --- NEW: Login Form Identification Logic ---
+def is_login_form(form_details: Dict[str, Any]) -> bool:
+    """
+    Heuristically determines if a form is a login form by checking for common
+    username and password field names.
+    """
+    username_fields = {'username', 'user', 'email', 'login', 'userid', 'user_id'}
+    password_fields = {'password', 'pass', 'passwd', 'user_password'}
+    
+    inputs = form_details.get("inputs", [])
+    input_names = {inp.get("name", "").lower() for inp in inputs if inp.get("name")}
+
+    has_username_field = any(name in input_names for name in username_fields)
+    has_password_field = any(name in input_names for name in password_fields)
+
+    return has_username_field and has_password_field
+
 def get_authenticated_session(auth: Optional[Dict[str, Any]] = None) -> requests.Session:
-    """
-    Creates and configures a requests.Session object with the appropriate
-    authentication details (Bearer token or session cookie).
-    """
+    # ... (rest of the file is unchanged) ...
     session = requests.Session()
     if auth:
         method = auth.get("method")
@@ -42,10 +56,7 @@ def get_authenticated_session(auth: Optional[Dict[str, Any]] = None) -> requests
     return session
 
 def get_authenticated_async_session(auth: Optional[Dict[str, Any]] = None, verify: bool = True) -> httpx.AsyncClient:
-    """
-    Creates and configures an httpx.AsyncClient object with the appropriate
-    authentication details (Bearer token or session cookie).
-    """
+    # ... (rest of the file is unchanged) ...
     client = httpx.AsyncClient(verify=verify)
     if auth:
         method = auth.get("method")
@@ -64,18 +75,13 @@ def generate_curl_poc(
     headers: Optional[Dict] = None,
     auth: Optional[Dict[str, Any]] = None
 ) -> str:
-    """
-    Generates a curl command as a Proof-of-Concept for a given HTTP request.
-    This helps users easily reproduce a vulnerability finding.
-    """
+    # ... (rest of the file is unchanged) ...
     command = ["curl", "-v"]
-    # Ensure URL is properly quoted to handle special characters like '&'
     command.append(f"'{url}'")
 
     if method.upper() != "GET":
         command.append(f"-X {method.upper()}")
 
-    # Prepare headers, including any authentication headers
     final_headers = headers.copy() if headers else {}
     if auth:
         auth_method = auth.get("method")
@@ -88,17 +94,13 @@ def generate_curl_poc(
     for key, value in final_headers.items():
         command.append(f"-H '{key}: {value}'")
 
-    # Add form data (for application/x-www-form-urlencoded)
     if data:
         encoded_data = '&'.join([f"{quote(k)}={quote(str(v))}" for k, v in data.items()])
         command.append(f"--data '{encoded_data}'")
 
-    # Add JSON data (for application/json)
     if json_data:
-        # Ensure Content-Type header is set for JSON
         if not any('content-type' in h.lower() for h in command):
              command.append("-H 'Content-Type: application/json'")
-        # Use --data-raw to prevent curl from processing the data
         command.append(f"--data-raw '{json.dumps(json_data)}'")
 
     return " ".join(command)
