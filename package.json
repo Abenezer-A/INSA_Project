@@ -1,0 +1,11 @@
+{
+  "name": "frontend",
+  "version": "1.0.0",
+  "description": "Frontend for Awavs Scanner",
+  "scripts": {
+    "build:css": "tailwindcss -i ./input.css -o ./public/output.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.1"
+  }
+}
