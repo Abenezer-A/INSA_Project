@@ -1,12 +1,12 @@
 import enum
 from sqlalchemy import (
-    Column, Integer, String, DateTime, Text, ForeignKey, Enum as SQLEnum, Boolean
+    Column, Integer, String, DateTime, Text, ForeignKey, Enum as SQLEnum, Boolean, JSON
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.session import Base
 
-# Enums for strict data typing
+# ... (Enums are unchanged) ...
 class ScanStatus(enum.Enum):
     STARTED = "STARTED"
     RUNNING = "RUNNING"
@@ -44,6 +44,9 @@ class Scan(Base):
     target_id = Column(Integer, ForeignKey("targets.id"), nullable=False)
     target = relationship("Target", back_populates="scans")
     vulnerabilities = relationship("Vulnerability", back_populates="scan", cascade="all, delete-orphan")
+    # --- NEW FEATURE ---
+    # Stores the JSON blob of discovered links and forms for the site tree.
+    discovered_assets = Column(JSON, nullable=True)
 
 class Vulnerability(Base):
     __tablename__ = "vulnerabilities"
@@ -52,7 +55,7 @@ class Vulnerability(Base):
     severity = Column(SQLEnum(VulnerabilitySeverity, name="vulnerability_severity_enum"), nullable=False)
     url = Column(String, nullable=False)
     payload = Column(Text, nullable=True)
-    evidence = Column(Text, nullable=True) # Will store Gemini's markdown report
+    evidence = Column(Text, nullable=True)
     poc = Column(Text, nullable=True)
     scan_id = Column(Integer, ForeignKey("scans.id"), nullable=False)
     scan = relationship("Scan", back_populates="vulnerabilities")
