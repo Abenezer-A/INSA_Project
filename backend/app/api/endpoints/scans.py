@@ -1,6 +1,7 @@
 import asyncio
 import socket
 import ipaddress
+import json
 from typing import List
 from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, status
@@ -10,92 +11,98 @@ from fastapi.responses import Response
 from app.db import models, schemas
 from app.db.session import get_db
 from app.services import scanner_orchestrator, report_generator
+from app.services.websockets import manager
 
-# Initialize the router for this endpoint
 router = APIRouter()
 
 def validate_target_url(url: str):
-    """
-    Resolves the URL's hostname to an IP address and checks if it is a public IP.
-    This is a critical security measure to prevent Server-Side Request Forgery (SSRF)
-    attacks where a user could make the scanner attack internal network resources.
-    Raises HTTPException if the URL is invalid or points to a private/reserved network.
-    """
     try:
         hostname = urlparse(url).hostname
         if not hostname:
             raise ValueError("Hostname could not be parsed from URL.")
-        
-        # Resolve hostname to IP address
         ip_addr = socket.gethostbyname(hostname)
         ip = ipaddress.ip_address(ip_addr)
-        
-        # Check if the IP is private, reserved, or loopback
         if ip.is_private or ip.is_reserved or ip.is_loopback:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Scanning private or reserved IP addresses ({ip_addr}) is not allowed."
             )
     except socket.gaierror:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Could not resolve hostname: {hostname}"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Could not resolve hostname: {hostname}")
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 def run_scan_in_background(scan_id: int, target_url: str):
-    """
-    A wrapper function to run the asynchronous scanner orchestrator in a
-    synchronous background task context.
-    """
     asyncio.run(scanner_orchestrator.run_full_scan(scan_id, target_url))
 
 @router.post("/", response_model=schemas.Scan, status_code=status.HTTP_202_ACCEPTED)
-def create_scan(scan_req: schemas.ScanCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
-    """
-    Creates a new scan. It immediately returns an 'ACCEPTED' response and
-    runs the actual scan in the background.
-    """
+async def create_scan(scan_req: schemas.ScanCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     target_url_str = str(scan_req.url)
-    
-    # First, validate the target URL to ensure it's safe to scan
     validate_target_url(target_url_str)
 
-    # Find the target in the database or create it if it doesn't exist.
     db_target = db.query(models.Target).filter(models.Target.url == target_url_str).first()
-    if not db_target:
-        db_target = models.Target(url=target_url_str)
-        db.add(db_target)
-        db.commit()
-        db.refresh(db_target)
+    
+    auth_method = scan_req.auth.method if scan_req.auth else None
+    auth_creds_json = json.dumps(scan_req.auth.credentials) if scan_req.auth and scan_req.auth.credentials else None
 
-    # Create the new scan record in the database
-    profile_enum_member = models.ScanProfile[scan_req.profile.value]
-    db_scan = models.Scan(
-        target_id=db_target.id,
-        status=models.ScanStatus.STARTED,
-        profile=profile_enum_member
-    )
+    if not db_target:
+        db_target = models.Target(url=target_url_str, auth_method=auth_method, auth_credentials=auth_creds_json)
+        db.add(db_target)
+    else:
+        db_target.auth_method = auth_method
+        db_target.auth_credentials = auth_creds_json
+
+    db.commit()
+    db.refresh(db_target)
+
+    db_scan = models.Scan(target_id=db_target.id, status=models.ScanStatus.STARTED, profile=scan_req.profile)
     db.add(db_scan)
     db.commit()
     db.refresh(db_scan)
     
-    # Add the long-running scan task to the background queue
     background_tasks.add_task(run_scan_in_background, scan_id=db_scan.id, target_url=db_target.url)
     
+    db.refresh(db_scan, attribute_names=['target'])
+    
+    scan_schema = schemas.Scan.model_validate(db_scan)
+    await manager.broadcast(scan_schema.model_dump())
+
     return db_scan
 
+@router.post("/{scan_id}/cancel", status_code=status.HTTP_200_OK)
+async def cancel_scan(scan_id: int, db: Session = Depends(get_db)):
+    db_scan = db.query(models.Scan).filter(models.Scan.id == scan_id).first()
+    if not db_scan:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found")
+    
+    if db_scan.status not in [models.ScanStatus.RUNNING, models.ScanStatus.STARTED]:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Scan is not in a cancellable state.")
+
+    db_scan.status = models.ScanStatus.FAILED
+    db.commit()
+    db.refresh(db_scan)
+
+    db.refresh(db_scan, attribute_names=['target', 'vulnerabilities'])
+    scan_schema = schemas.Scan.model_validate(db_scan)
+    await manager.broadcast(scan_schema.model_dump())
+    
+    return {"message": "Scan cancellation initiated."}
+
+@router.delete("/", status_code=status.HTTP_200_OK)
+def delete_all_scans(db: Session = Depends(get_db)):
+    """Deletes all scans and their associated vulnerabilities."""
+    try:
+        num_vulns_deleted = db.query(models.Vulnerability).delete()
+        num_scans_deleted = db.query(models.Scan).delete()
+        db.commit()
+        print(f"Deleted {num_scans_deleted} scans and {num_vulns_deleted} vulnerabilities.")
+        return {"message": f"Successfully deleted {num_scans_deleted} scans."}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to delete scans: {e}")
+
 @router.get("/", response_model=List[schemas.Scan])
-def read_scans(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    """
-    Retrieves a list of all scans, ordered by the most recent.
-    Uses `joinedload` to efficiently fetch related target and vulnerability data,
-    preventing the N+1 query problem.
-    """
+def read_scans(skip: int = 0, limit: int = 200, db: Session = Depends(get_db)):
     scans = db.query(models.Scan).options(
         joinedload(models.Scan.target),
         joinedload(models.Scan.vulnerabilities)
@@ -104,38 +111,24 @@ def read_scans(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
 
 @router.get("/{scan_id}/report", response_model=schemas.Scan)
 def get_scan_report(scan_id: int, db: Session = Depends(get_db)):
-    """
-    Retrieves the detailed report for a single scan by its ID.
-    """
     db_scan = db.query(models.Scan).options(
         joinedload(models.Scan.target),
         joinedload(models.Scan.vulnerabilities)
     ).filter(models.Scan.id == scan_id).first()
-
     if db_scan is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found")
-
+        raise HTTPException(status_code=404, detail="Scan not found")
     return db_scan
 
 @router.get("/{scan_id}/report/download")
 def download_scan_report(scan_id: int, format: str = "pdf", db: Session = Depends(get_db)):
-    """
-    Downloads the scan report in a specified format (PDF by default).
-    """
     db_scan = db.query(models.Scan).options(
         joinedload(models.Scan.target),
         joinedload(models.Scan.vulnerabilities)
     ).filter(models.Scan.id == scan_id).first()
-
     if db_scan is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found")
-
+        raise HTTPException(status_code=404, detail="Scan not found")
     if format.lower() == "pdf":
         pdf_bytes = report_generator.generate_pdf_report(db_scan)
-        return Response(
-            content=pdf_bytes,
-            media_type="application/pdf",
-            headers={"Content-Disposition": f"attachment; filename=scan_report_{scan_id}.pdf"}
-        )
+        return Response(content=pdf_bytes, media_type="application/pdf", headers={"Content-Disposition": f"attachment; filename=scan_report_{scan_id}.pdf"})
     else:
-        raise HTTPException(status_code=400, detail="Invalid format. Only 'pdf' is supported for download.")
+        raise HTTPException(status_code=400, detail="Invalid format. Only 'pdf' is supported.")

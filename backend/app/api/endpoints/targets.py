@@ -41,12 +41,18 @@ def create_target(target: schemas.TargetCreate, db: Session = Depends(get_db)):
         db.refresh(db_target)
         return db_target
     except IntegrityError:
-        # Allow reusing the same URL by returning the existing target instead of erroring.
+        # This prevents errors if you try to add the same URL twice.
         db.rollback()
         existing_target = db.query(models.Target).filter(models.Target.url == str(target.url)).first()
         if existing_target:
+            # We can update the existing target with new auth details if provided
+            existing_target.verify_ssl = target.verify_ssl
+            existing_target.auth_method = target.auth_method
+            existing_target.auth_credentials = credentials_json_string
+            db.commit()
+            db.refresh(existing_target)
             return existing_target
-        else:
+        else: # Should not happen, but as a safeguard
             raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Target URL '{target.url}' already exists."
@@ -61,7 +67,7 @@ def read_target(target_id: int, db: Session = Depends(get_db)):
     The `auth_credentials` field will be automatically converted from a JSON string
     back to a JSON object by the Pydantic schema validator.
     """
-    db_target = db.query(models.Target).filter(models.Target.id == target_id).first()
+    db_target = db.query(models.Target).options(joinedload(models.Target.scans)).filter(models.Target.id == target_id).first()
     if db_target is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target not found")
     return db_target
@@ -71,8 +77,9 @@ def read_target(target_id: int, db: Session = Depends(get_db)):
 def read_targets(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     """
     Retrieve a list of all targets from the database, with support for pagination.
+    We also load the scans for each target.
     """
-    targets = db.query(models.Target).order_by(models.Target.id.desc()).offset(skip).limit(limit).all()
+    targets = db.query(models.Target).options(joinedload(models.Target.scans)).order_by(models.Target.id.desc()).offset(skip).limit(limit).all()
     return targets
 
 
