@@ -1,6 +1,7 @@
 fastapi
 uvicorn[standard]
 gunicorn
+websockets
 
 # Database and ORM
 sqlalchemy
