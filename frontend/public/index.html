@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Awavs Scanner — Dashboard</title>
+  <link href="/output.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style> 
+    body{font-family:Inter,ui-sans-serif,system-ui} 
+    .prose { max-width: 100%; }
+    /* Simple tree styles */
+    #siteTree ul { padding-left: 1rem; }
+    #siteTree li { margin-top: 0.25rem; }
+    #siteTree .folder { font-weight: 600; cursor: pointer; }
+    #siteTree .folder::before { content: '📁 '; }
+    #siteTree .file::before { content: '📄 '; }
+  </style>
+</head>
+<body class="bg-slate-50">
+  <div class="min-h-screen">
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+        <h1 class="text-2xl font-bold tracking-tight">Awavs Dashboard</h1>
+        <div class="flex items-center gap-2">
+          <div id="wsStatus" class="text-sm text-slate-400">Connecting...</div>
+          <button id="refreshBtn" class="px-3 py-2 rounded-xl bg-slate-900 text-white hover:opacity-90">Refresh</button>
+          <a href="/docs" target="_blank" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300">API Docs</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+      <!-- Create Scan Card -->
+      <section class="grid md:grid-cols-3 gap-6">
+        <div class="col-span-2 bg-white rounded-2xl shadow p-5">
+          <h2 class="font-semibold text-lg mb-3">Start a new scan</h2>
+          <form id="scanForm" class="grid grid-cols-1 gap-4">
+            <div class="grid md:grid-cols-3 gap-3">
+              <input type="url" id="targetUrl" placeholder="https://example.com" required class="col-span-2 border rounded-xl px-3 py-2 focus:outline-none focus:ring w-full"/>
+              <select id="profile" class="border rounded-xl px-3 py-2">
+                <option value="FULL">Full</option><option value="FAST">Fast</option><option value="HEADERS_ONLY">Headers only</option>
+              </select>
+            </div>
+            <div>
+              <button type="button" id="toggleAuthBtn" class="text-sm text-indigo-600 font-semibold">Add Authentication (Optional)</button>
+              <div id="authSection" class="hidden mt-3 p-4 bg-slate-50 border rounded-lg grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <select id="authMethod" class="border rounded-xl px-3 py-2 col-span-2">
+                    <option value="none">None</option><option value="cookie">Session Cookie</option><option value="form">Form Login</option>
+                  </select>
+                  <div id="cookieAuthFields" class="col-span-2 grid md:grid-cols-2 gap-3">
+                    <input type="text" id="cookieName" placeholder="Cookie Name (e.g., sessionid)" class="border rounded-xl px-3 py-2" />
+                    <input type="text" id="cookieValue" placeholder="Cookie Value" class="border rounded-xl px-3 py-2" />
+                  </div>
+                  <div id="formAuthFields" class="hidden col-span-2 grid md:grid-cols-2 gap-3">
+                    <input type="text" id="username" placeholder="Username or Email" class="border rounded-xl px-3 py-2" />
+                    <input type="password" id="password" placeholder="Password" class="border rounded-xl px-3 py-2" />
+                  </div>
+              </div>
+            </div>
+            <button class="w-full md:w-auto px-3 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 justify-self-start">Scan</button>
+          </form>
+          <div id="formMsg" class="mt-3 text-sm"></div>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-5">
+          <h3 class="font-semibold mb-3">Stats</h3>
+          <canvas id="severityChart" height="180"></canvas>
+        </div>
+      </section>
+
+      <!-- Filters & Scans Table Section -->
+      <section class="mt-6">
+        <div class="bg-white rounded-2xl shadow p-5">
+          <div class="grid md:grid-cols-5 gap-3 items-start">
+            <input id="searchInput" placeholder="Search URL, status, vuln..." class="border rounded-xl px-3 py-2 col-span-2">
+            <select id="statusFilter" class="border rounded-xl px-3 py-2">
+              <option value="">All statuses</option><option>STARTED</option><option>RUNNING</option><option>COMPLETED</option><option>FAILED</option>
+            </select>
+            <select id="severityFilter" class="border rounded-xl px-3 py-2">
+              <option value="">All severities</option><option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option><option>INFO</option>
+            </select>
+            <div>
+              <button id="clearFilters" class="w-full px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 mb-2">Clear</button>
+              <button id="deleteScansBtn" class="w-full px-3 py-2 rounded-xl bg-red-500 text-white hover:bg-red-600">Delete All</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 bg-white rounded-2xl shadow">
+          <div class="p-5 flex items-center justify-between">
+            <h2 class="font-semibold text-lg">Recent scans</h2>
+            <div class="text-sm text-slate-500" id="scanCount"></div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+              <thead class="bg-slate-100 text-slate-600"><tr class="text-left"><th class="px-5 py-3">ID</th><th class="px-5 py-3">Target</th><th class="px-5 py-3">Status</th><th class="px-5 py-3">Profile</th><th class="px-5 py-3">Created</th><th class="px-5 py-3">Vulns</th><th class="px-5 py-3">Actions</th></tr></thead>
+              <tbody id="scanTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  
+  <!-- --- NEW FEATURE: Drawer is now a two-column layout --- -->
+  <div id="drawer" class="hidden fixed inset-0 bg-black/30 z-50 flex">
+    <!-- Site Tree Sidebar -->
+    <aside class="h-full w-full max-w-xs bg-slate-100 p-4 overflow-y-auto border-r">
+        <h3 id="siteTreeTitle" class="font-semibold mb-3 text-slate-700">Discovered Assets</h3>
+        <div id="siteTree" class="text-sm"></div>
+    </aside>
+    <!-- Main Content -->
+    <div class="h-full w-full bg-white overflow-y-auto">
+      <div class="p-6">
+        <button id="drawerClose" class="mb-4 px-3 py-1 rounded-lg bg-slate-200">Close</button>
+        <div id="drawerContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
