@@ -2,7 +2,7 @@
 # Run this from the project's root directory using: docker-compose up --build
 
 services:
-  # --- Backend Service (FastAPI Scanning Engine) ---
+
   backend:
     build:
       context: .
