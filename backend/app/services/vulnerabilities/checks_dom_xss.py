@@ -2,7 +2,7 @@ from playwright.async_api import async_playwright, Playwright, Browser, BrowserC
 from typing import List, Dict, Any, Optional
 from urllib.parse import urlparse
 
-from .common.payloads import PAYLOADS
+from app.services.common.payloads import PAYLOADS
 
 class DOMXSSScanner:
     def __init__(self, verify_ssl: bool, auth: Optional[Dict[str, Any]] = None, base_url: Optional[str] = None):

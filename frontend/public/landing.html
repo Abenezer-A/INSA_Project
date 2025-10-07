@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Awavs - Beyond the Scan: Correlate. Exploit. Remediate.</title>
+    <link href="/output.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Inter', ui-sans-serif, system-ui; }</style>
+</head>
+<body class="bg-slate-900 text-slate-300">
+
+    <!-- Header -->
+    <header class="bg-slate-900/60 backdrop-blur-md sticky top-0 z-40 border-b border-slate-800">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
+            <div class="flex items-center gap-3">
+                <img src="/logo.png" alt="Awavs Logo" class="w-8 h-8">
+                <span class="text-xl font-bold tracking-tight text-white heading-font">AWAVS</span>
+            </div>
+            <!-- UPDATED HEADER BUTTONS -->
+            <div class="flex items-center gap-4">
+                <a href="/login.html" class="btn btn-sm btn-cyber">Sign In</a>
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-cyber-primary">View on GitHub</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="relative py-24 md:py-32 overflow-hidden bg-grid">
+            <div class="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_50%_20%,rgba(0,180,255,0.15),transparent)]"></div>
+            
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="text-center">
+                    <h1 class="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tighter text-white heading-font">
+                       From a Single Flaw<br>to a <span class="text-cyan-400">Full Breach Path.</span>
+                    </h1>
+                    <p class="mt-6 max-w-3xl mx-auto text-lg text-slate-400">
+                        Awavs is an intelligent DAST orchestrator. We don't just find vulnerabilities—we connect them into critical attack chains, showing you the real business impact before it's too late.
+                    </p>
+                    <!-- UPDATED HERO BUTTONS -->
+                    <div class="mt-10 flex justify-center gap-4">
+                        <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="btn btn-cyber-primary px-8 py-3 text-base">Get Source on GitHub</a>
+                        <a href="/signup.html" class="btn btn-cyber px-8 py-3 text-base">Launch Hosted Scan</a>
+                    </div>
+                </div>
+                
+                <!-- SVG Visual Element -->
+                <div class="relative mt-20 max-w-5xl mx-auto">
+                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 w-full h-px bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent"></div>
+                    <svg viewBox="0 0 800 300" class="w-full opacity-80" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="grad1" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+                                <stop offset="0%" style="stop-color:rgb(3, 105, 161);stop-opacity:0.3" />
+                                <stop offset="100%" style="stop-color:rgb(15, 23, 42);stop-opacity:0" />
+                            </radialGradient>
+                        </defs>
+                        <g stroke="#1e293b" stroke-width="1">
+                            <line x1="0" y1="150" x2="800" y2="150" />
+                            <line x1="400" y1="0" x2="400" y2="300" />
+                            <line x1="200" y1="0" x2="200" y2="300" stroke-dasharray="2 4" />
+                            <line x1="600" y1="0" x2="600" y2="300" stroke-dasharray="2 4" />
+                        </g>
+                        <rect x="375" y="125" width="50" height="50" fill="url(#grad1)" stroke="#06b6d4" stroke-width="2" />
+                        <g stroke="#0891b2" stroke-width="1.5">
+                            <line x1="300" y1="50" x2="375" y2="125" />
+                            <circle cx="300" cy="50" r="5" fill="#0e7490" class="pulse-animate" />
+                            <line x1="500" y1="50" x2="425" y2="125" />
+                            <circle cx="500" cy="50" r="5" fill="#0e7490" />
+                            <line x1="150" y1="150" x2="375" y2="150" />
+                            <circle cx="150" cy="150" r="5" fill="#0e7490" />
+                            <line x1="650" y1="150" x2="425" y2="150" />
+                            <circle cx="650" cy="150" r="5" fill="#0e7490" class="pulse-animate" style="animation-delay: 1s;" />
+                             <line x1="300" y1="250" x2="375" y2="175" />
+                            <circle cx="300" cy="250" r="5" fill="#0e7490" />
+                             <line x1="500" y1="250" x2="425" y2="175" />
+                            <circle cx="500" cy="250" r="5" fill="#0e7490" class="pulse-animate" style="animation-delay: 0.5s;" />
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- "Why Awavs is Different" Section -->
+        <section class="py-24 bg-slate-900">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <h2 class="section-heading">Why Awavs is Different</h2>
+                    <p class="mt-4 text-slate-400 max-w-2xl mx-auto">Our architecture is designed to think like an attacker, not just a pattern-matcher.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <div class="glow-border"><div class="card-sci-fi"><h3 class="text-lg font-bold text-white heading-font mb-2">Map the Attack Chain</h3><p class="text-sm text-slate-400">Instead of a flat list of CVEs, our AI correlates vulnerabilities into logical, multi-step attack paths that demonstrate true business impact.</p></div></div>
+                    <div class="glow-border"><div class="card-sci-fi"><h3 class="text-lg font-bold text-white heading-font mb-2">Uncover the True Surface</h3><p class="text-sm text-slate-400">Using a headless browser, Awavs fully renders JavaScript-heavy applications (SPAs), discovering hidden API endpoints and attack vectors that others miss.</p></div></div>
+                    <div class="glow-border"><div class="card-sci-fi"><h3 class="text-lg font-bold text-white heading-font mb-2">Orchestrate, Don't Replicate</h3><p class="text-sm text-slate-400">We deploy the best tool for each task—Nuclei, SQLmap, Dalfox—and layer our custom logic on top, ensuring maximum accuracy without reinventing the wheel.</p></div></div>
+                    <div class="glow-border"><div class="card-sci-fi"><h3 class="text-lg font-bold text-white heading-font mb-2">AI-Augmented Intelligence</h3><p class="text-sm text-slate-400">Leveraging Google Gemini, we provide clear explanations and actionable remediation advice for every finding, reducing the time from detection to resolution.</p></div></div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- "For Every Workflow" Section -->
+        <section class="py-24 bg-grid border-y border-slate-800">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <h2 class="section-heading">Built for Every Workflow</h2>
+                    <p class="mt-4 text-slate-400 max-w-2xl mx-auto">From local development to automated CI/CD pipelines, Awavs integrates seamlessly.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="glow-border"><div class="card-sci-fi"><div class="feature-icon-wrapper-sci-fi"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" /></svg></div><h3 class="font-bold text-white heading-font text-lg mb-2">For Developers</h3><p class="text-sm text-slate-400">Scan your apps on `localhost` before they hit production. Integrate Awavs into your CI/CD pipeline via our API to catch vulnerabilities before they deploy.</p></div></div>
+                    <div class="glow-border"><div class="card-sci-fi"><div class="feature-icon-wrapper-sci-fi"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" /></svg></div><h3 class="font-bold text-white heading-font text-lg mb-2">For Teams</h3><p class="text-sm text-slate-400">The intuitive dashboard and AI-powered reports make security accessible. Understand the business impact of findings without needing to be a security expert.</p></div></div>
+                    <div class="glow-border"><div class="card-sci-fi"><div class="feature-icon-wrapper-sci-fi"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg></div><h3 class="font-bold text-white heading-font text-lg mb-2">For Pentesters</h3><p class="text-sm text-slate-400">Use Awavs as a force multiplier. Automate broad reconnaissance and vulnerability discovery, then use the detailed reports to focus your manual testing on complex logic flaws.</p></div></div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Orchestration Layer Section -->
+        <section class="py-16 bg-slate-900">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <p class="text-sm font-semibold text-slate-500 tracking-widest mb-8">ORCHESTRATION LAYER</p>
+                <div class="flex items-center justify-center gap-x-6 md:gap-x-10 gap-y-6 flex-wrap text-slate-500">
+                    
+                    <div class="flex items-center gap-3 text-cyan-400" title="Awavs Orchestration Engine">
+                        <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 21.5V18.5M12 21.5V17.5M15 21.5V18.5M2.5 12H5.5M2.5 9H5.5M2.5 15H5.5M9 2.5V5.5M12 2.5V6.5M15 2.5V5.5M21.5 12H18.5M21.5 9H18.5M21.5 15H18.5M16 16H8V8H16V16Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span class="font-bold heading-font text-lg">AWAVS ENGINE</span>
+                    </div>
+
+                    <div class="h-8 w-px bg-slate-700 hidden md:block"></div>
+
+                    <!-- Orchestrated Tools -->
+                    <a href="https://projectdiscovery.io/" target="_blank" rel="noopener" class="transition hover:text-white" title="Nuclei / ProjectDiscovery">
+                        <img class="tool-logo logo-inverted-on-dark h-7" src="https://mintcdn.com/projectdiscovery/QMSzxH-9WdJUK12B/logo/ProjectDiscovery-Logo-OnLight.svg?fit=max&auto=format&n=QMSzxH-9WdJUK12B&q=85&s=d73f50fceacc023eef895fa4749308fa" alt="ProjectDiscovery Logo">
+                    </a>
+                    <a href="https://sqlmap.org/" target="_blank" rel="noopener" class="transition hover:text-white opacity-70 hover:opacity-100" title="SQLmap">
+                        <span class="heading-font font-bold text-3xl tracking-wider">sqlmap</span>
+                    </a>
+                    <a href="https://github.com/hahwul/dalfox" target="_blank" rel="noopener" class="transition hover:text-white" title="Dalfox">
+                        <img class="tool-logo logo-inverted-on-dark h-8" src="https://dalfox.hahwul.com/images/favicon/favicon.svg" alt="Dalfox Logo">
+                    </a>
+                    <a href="https://playwright.dev/" target="_blank" rel="noopener" class="transition hover:text-white" title="Playwright">
+                        <img class="tool-logo h-8" src="https://playwright.dev/img/playwright-logo.svg" alt="Playwright Logo">
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Final CTA Section -->
+        <section class="py-24">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                 <h2 class="section-heading">Your Network's Immune System.</h2>
+                 <p class="mt-4 text-slate-400 max-w-2xl mx-auto">Integrate continuous, intelligent security analysis into your workflow. Authorize your first scan and deploy a proactive defense against emerging threats.</p>
+                 <div class="mt-8">
+                    <a href="/signup.html" class="btn btn-cyber-primary px-8 py-3 text-base">Activate Awavs Protocol</a>
+                 </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-slate-800">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-sm text-slate-500">
+            <p>&copy; 2025 Project Awavs. Made by Team 27</p>
+        </div>
+    </footer>
+</body>
+</html>

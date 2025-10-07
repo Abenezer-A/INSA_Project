@@ -2,7 +2,7 @@ import requests
 from difflib import SequenceMatcher
 from typing import List, Dict, Any, Optional
 
-from .common.utils import (
+from app.services.common.utils import (
     build_url_with_payload,
     get_authenticated_session,
     generate_curl_poc,

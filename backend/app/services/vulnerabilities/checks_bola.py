@@ -4,7 +4,7 @@ from typing import List, Dict, Any, Optional
 from urllib.parse import urlparse, urlunparse
 
 # Local application imports
-from .common.utils import get_authenticated_session, generate_curl_poc
+from app.services.common.utils import get_authenticated_session, generate_curl_poc
 
 def check_bola_in_url_path(url: str, verify_ssl: bool, auth: Optional[Dict[str, Any]] = None) -> List[Dict]:
     """
