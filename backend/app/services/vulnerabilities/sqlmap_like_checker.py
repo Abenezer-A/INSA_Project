@@ -2,8 +2,8 @@ import requests
 from difflib import SequenceMatcher
 from typing import List, Dict, Any, Optional
 
-from .common.payloads import PAYLOADS
-from .common.utils import (
+from app.services.common.payloads import PAYLOADS
+from app.services.common.utils import (
     get_url_params,
     build_url_with_payload,
     get_authenticated_session,

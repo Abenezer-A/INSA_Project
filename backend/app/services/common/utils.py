@@ -26,7 +26,6 @@ def get_injectable_fields(form_details: Dict[str, Any]) -> List[Dict[str, Any]]:
         if inp.get("type") in ["text", "search", "email", "password", "textarea", "hidden", "url"]
     ]
 
-# --- NEW: Login Form Identification Logic ---
 def is_login_form(form_details: Dict[str, Any]) -> bool:
     """
     Heuristically determines if a form is a login form by checking for common
@@ -44,7 +43,10 @@ def is_login_form(form_details: Dict[str, Any]) -> bool:
     return has_username_field and has_password_field
 
 def get_authenticated_session(auth: Optional[Dict[str, Any]] = None) -> requests.Session:
-    # ... (rest of the file is unchanged) ...
+    """
+    Creates and configures a requests.Session object with the appropriate
+    authentication details (Bearer token or session cookie).
+    """
     session = requests.Session()
     if auth:
         method = auth.get("method")
@@ -56,7 +58,10 @@ def get_authenticated_session(auth: Optional[Dict[str, Any]] = None) -> requests
     return session
 
 def get_authenticated_async_session(auth: Optional[Dict[str, Any]] = None, verify: bool = True) -> httpx.AsyncClient:
-    # ... (rest of the file is unchanged) ...
+    """
+    Creates and configures an httpx.AsyncClient object with the appropriate
+    authentication details (Bearer token or session cookie).
+    """
     client = httpx.AsyncClient(verify=verify)
     if auth:
         method = auth.get("method")
@@ -75,7 +80,10 @@ def generate_curl_poc(
     headers: Optional[Dict] = None,
     auth: Optional[Dict[str, Any]] = None
 ) -> str:
-    # ... (rest of the file is unchanged) ...
+    """
+    Generates a curl command as a Proof-of-Concept for a given HTTP request.
+    This helps users easily reproduce a vulnerability finding.
+    """
     command = ["curl", "-v"]
     command.append(f"'{url}'")
 

@@ -5,7 +5,7 @@ from typing import Set, Dict, List, Any, Optional, Callable
 from urllib.parse import urlparse, urljoin
 from playwright.async_api import async_playwright, Page, Error, Request
 
-from app.services.vulnerabilities.common.utils import get_authenticated_async_session
+from app.services.common.utils import get_authenticated_async_session
 
 class SiteCrawler:
     def __init__(self, base_url: str, auth_creds: Optional[Dict[str, Any]] = None):
@@ -46,7 +46,6 @@ class SiteCrawler:
             else:
                 print(f"[Crawler] Error handling JSON request: {e}")
 
-    # --- THIS FUNCTION IS REWRITTEN FOR RELIABILITY ---
     async def discover_api_login_endpoint(self, page: Page):
         """
         Visits common login paths, attempts a dummy login, and intercepts the resulting
@@ -59,20 +58,16 @@ class SiteCrawler:
             try:
                 await page.goto(login_url, wait_until="domcontentloaded", timeout=7000)
                 
-                # Start waiting for the request BEFORE performing the action
-                # This is more reliable for SPAs
                 async with page.expect_request(
                     lambda req: req.method == "POST" and self.is_in_scope(req.url),
                     timeout=5000
                 ) as request_info:
-                    # Fill form with dummy data using more generic selectors
                     await page.locator('input[type="email"], input[name*="user"], input[name*="login"]').first.fill("dummy@user.com")
                     await page.locator('input[type="password"], input[name*="pass"]').first.fill("dummypass")
                     await page.locator('button[type="submit"], input[type="submit"], button:has-text("Login"), button:has-text("Sign In")').first.click()
 
                 request = await request_info.value
                 
-                # Ensure it's a JSON request and we got the body
                 content_type = await request.header_value("content-type")
                 if not content_type or "application/json" not in content_type.lower():
                     print(f"[Crawler] Captured non-JSON form submission at {login_url}. Skipping.")
@@ -88,7 +83,7 @@ class SiteCrawler:
                 }
                 print(f"✅ [Crawler] INTELLIGENTLY DISCOVERED LOGIN ENDPOINT: {request.method} {request.url}")
                 self.discovered_json_endpoints.append(endpoint_data)
-                return # Success!
+                return
 
             except Error as e:
                 print(f"[Crawler] No login form found at {login_url} or action failed: {str(e).splitlines()[0]}")
@@ -102,7 +97,8 @@ class SiteCrawler:
             for input_locator in inputs:
                 form_details["inputs"].append({"name": await input_locator.get_attribute("name"), "type": await input_locator.get_attribute("type") or "text", "value": await input_locator.get_attribute("value"),})
             form_details['url'] = current_url 
-            self.discovered_forms.append(form_details)
+            if not any(f['url'] == form_details['url'] and f['action'] == form_details['action'] for f in self.discovered_forms):
+                self.discovered_forms.append(form_details)
 
     async def discover_scripts(self, page: Page):
         scripts = await page.locator("script[src]").all()
@@ -132,7 +128,7 @@ class SiteCrawler:
                     await page.wait_for_load_state("networkidle", timeout=5000)
                     await self.discover_new_links(page)
             except Error as e:
-                print(f"[Crawler] Interaction error (safe to ignore): {e}")
+                # print(f"[Crawler] Interaction error (safe to ignore): {e}")
                 await self.discover_new_links(page)
 
     async def discover_new_links(self, page: Page):
@@ -183,17 +179,19 @@ class SiteCrawler:
                     await self.discover_scripts(page)
                     await self.parse_forms(page, url)
                     await self.discover_new_links(page)
-                    print(f"[Crawler] Starting interaction phase on: {url}")
+                    # print(f"[Crawler] Starting interaction phase on: {url}")
                     await self.interact_with_page(page)
-                    for link in self.discovered_links:
-                        if link not in self.visited_urls and link not in urls_to_visit:
-                            urls_to_visit.append(link)
+                    
+                    # Add newly discovered links to the queue
+                    new_links = self.discovered_links - set(urls_to_visit) - self.visited_urls
+                    urls_to_visit.extend(list(new_links))
+
             except Error as e:
                 print(f"[Crawler] Playwright Error visiting {url}: {str(e).splitlines()[0]}")
 
         page.remove_listener("request", self._handle_json_request)
         
-        print(f"[Crawler] Parsing {len(self.discovered_scripts)} discovered JavaScript files...")
+        print(f"[Crawler] Parsing {len(self.discovered_scripts)} discovered JavaScript files for API endpoints...")
         async with get_authenticated_async_session(self.auth_creds, verify=verify_ssl) as client:
             for script_url in self.discovered_scripts:
                 try:
@@ -202,5 +200,10 @@ class SiteCrawler:
                 except httpx.RequestError as e:
                     print(f"[Crawler] Requests Error fetching script {script_url}: {e}")
 
-        print(f"[Crawler] Crawl finished. Attack surface: {len(self.discovered_links)} links, {len(self.discovered_forms)} forms, {len(self.discovered_json_endpoints)} JSON endpoints.")
-        return {"links": list(self.discovered_links), "forms": self.discovered_forms, "json_endpoints": self.discovered_json_endpoints}
+        print(f"[Crawler] Crawl finished. Attack surface: {len(self.discovered_links)} links, {len(self.discovered_forms)} forms, {len(self.discovered_json_endpoints)} JSON endpoints, {len(self.discovered_scripts)} scripts.")
+        return {
+            "links": list(self.discovered_links), 
+            "forms": self.discovered_forms, 
+            "json_endpoints": self.discovered_json_endpoints,
+            "discovered_scripts": list(self.discovered_scripts)
+        }

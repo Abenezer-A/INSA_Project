@@ -1,9 +1,9 @@
 import httpx
-from typing import Dict, Any, Optional, Set, List
+from typing import Dict, Any, Optional, Set, List, Union
 from playwright.async_api import Page
 from bs4 import BeautifulSoup
 
-from .vulnerabilities.common.utils import get_authenticated_async_session
+from app.services.common.utils import get_authenticated_async_session
 
 TECH_SIGNATURES = {
     # Headers
@@ -25,9 +25,7 @@ class Fingerprinter:
         self.verify_ssl = verify_ssl
         self.results: Dict[str, Any] = {"technologies": set()}
 
-    # --- THIS METHOD IS CORRECTED ---
-    # It now correctly accepts the 'page' object it needs for analysis.
-    async def fingerprint(self, page: Page) -> List[str]:
+    async def fingerprint(self, page_or_content: Union[Page, str]) -> List[str]:
         print("[Fingerprinter] Starting technology fingerprinting...")
         
         try:
@@ -42,14 +40,21 @@ class Fingerprinter:
         except httpx.RequestError as e:
             print(f"[Fingerprinter] Could not fetch headers: {e}")
 
-        cookies = await page.context.cookies()
-        for cookie in cookies:
-            cookie_name = cookie['name'].lower()
-            for sig, tech in TECH_SIGNATURES.items():
-                if not isinstance(tech, dict) and sig in cookie_name:
-                     self.results["technologies"].add(tech)
+        content = ""
+        # Check if we received a Page object or just HTML content
+        if isinstance(page_or_content, Page):
+            page = page_or_content
+            cookies = await page.context.cookies()
+            for cookie in cookies:
+                cookie_name = cookie['name'].lower()
+                for sig, tech in TECH_SIGNATURES.items():
+                    if not isinstance(tech, dict) and sig in cookie_name:
+                         self.results["technologies"].add(tech)
+            content = await page.content()
+        else:
+            content = page_or_content
 
-        content = await page.content()
+
         for sig, tech in TECH_SIGNATURES.items():
              if not isinstance(tech, dict) and sig in content:
                 self.results["technologies"].add(tech)

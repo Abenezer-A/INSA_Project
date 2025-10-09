@@ -37,12 +37,13 @@ def health_check(db: Session = Depends(get_db)):
 
     # Check OOB Service
     try:
+        # The OOB service doesn't have a root endpoint, so a 404 is expected and OK.
         response = requests.get(str(settings.OOB_SERVICE_URL), timeout=5)
-        if response.ok or response.status_code == 404: # 404 is OK, means service is running
+        if response.status_code == 404: 
             services["oob_service"] = "ok"
         else:
-            overall_status = "error"
-    except Exception:
+             overall_status = "error"
+    except requests.RequestException:
         overall_status = "error"
 
     if overall_status == "error":

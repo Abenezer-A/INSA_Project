@@ -1,26 +1,43 @@
+# backend/requirements.txt
+
+# --- Core FastAPI & Server ---
 fastapi
 uvicorn[standard]
 gunicorn
 websockets
+python-multipart
 
-# Database and ORM
+# --- Database & ORM ---
 sqlalchemy
 psycopg2-binary
 
-# Web Interaction and Parsing
+# --- Authentication & Security ---
+passlib
+bcrypt==3.2.0
+python-jose[cryptography]
+email-validator
+
+# --- Web Interaction & Parsing ---
 playwright==1.55.0
 beautifulsoup4
 requests
 httpx
+esprima
 
-# Background Jobs and Caching
+# --- Background Jobs & Caching ---
 redis
 rq
 pydantic
 pydantic-settings
 
-# PDF Generation Library
+# --- Reporting ---
 reportlab
 
-# Google Generative AI
+# --- External Services ---
 google-generativeai
+
+# --- NEW: Rate Limiting ---
+slowapi
+
+# --- NEW: Testing Framework ---
+pytest

@@ -6,24 +6,19 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.session import Base
 
-# ... (Enums are unchanged) ...
 class ScanStatus(enum.Enum):
-    STARTED = "STARTED"
-    RUNNING = "RUNNING"
-    COMPLETED = "COMPLETED"
-    FAILED = "FAILED"
-
+    STARTED = "STARTED"; RUNNING = "RUNNING"; COMPLETED = "COMPLETED"; FAILED = "FAILED"; CANCELLED = "CANCELLED"
 class ScanProfile(enum.Enum):
-    FULL = "FULL"
-    FAST = "FAST"
-    HEADERS_ONLY = "HEADERS_ONLY"
-
+    FULL = "FULL"; FAST = "FAST"; HEADERS_ONLY = "HEADERS_ONLY"
 class VulnerabilitySeverity(enum.Enum):
-    INFO = "INFO"
-    LOW = "LOW"
-    MEDIUM = "MEDIUM"
-    HIGH = "HIGH"
-    CRITICAL = "CRITICAL"
+    INFO = "INFO"; LOW = "LOW"; MEDIUM = "MEDIUM"; HIGH = "HIGH"; CRITICAL = "CRITICAL"
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String, unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
+    scans = relationship("Scan", back_populates="owner", cascade="all, delete-orphan")
 
 class Target(Base):
     __tablename__ = "targets"
@@ -44,9 +39,15 @@ class Scan(Base):
     target_id = Column(Integer, ForeignKey("targets.id"), nullable=False)
     target = relationship("Target", back_populates="scans")
     vulnerabilities = relationship("Vulnerability", back_populates="scan", cascade="all, delete-orphan")
-    # --- NEW FEATURE ---
-    # Stores the JSON blob of discovered links and forms for the site tree.
     discovered_assets = Column(JSON, nullable=True)
+    current_activity = Column(String, nullable=True, default="Initializing...")
+    technologies = Column(JSON, nullable=True)
+    scan_types = Column(JSON, nullable=True)
+    attack_paths = relationship("AttackPath", back_populates="scan", cascade="all, delete-orphan")
+    activity_log = Column(JSON, nullable=True)
+    # --- NEW: Link to User ---
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    owner = relationship("User", back_populates="scans")
 
 class Vulnerability(Base):
     __tablename__ = "vulnerabilities"
@@ -59,3 +60,12 @@ class Vulnerability(Base):
     poc = Column(Text, nullable=True)
     scan_id = Column(Integer, ForeignKey("scans.id"), nullable=False)
     scan = relationship("Scan", back_populates="vulnerabilities")
+
+class AttackPath(Base):
+    __tablename__ = "attack_paths"
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String, nullable=False)
+    description = Column(Text, nullable=False)
+    severity = Column(SQLEnum(VulnerabilitySeverity, name="attack_path_severity_enum"), nullable=False)
+    scan_id = Column(Integer, ForeignKey("scans.id"), nullable=False)
+    scan = relationship("Scan", back_populates="attack_paths")

@@ -9,15 +9,12 @@ def get_gemini_model():
     Configures and returns a Gemini GenerativeModel instance.
     """
     try:
-        api_key = "your_gemini_api_key_here"  # Replace with actual key or fetch from secure location
-        if not api_key or "AIzaSy" in api_key: # Check for placeholder
+        api_key = settings.GOOGLE_API_KEY.get_secret_value()
+        if not api_key or "your_gemini_api_key_here" in api_key:
             print("[Gemini Analyzer] WARNING: GOOGLE_API_KEY is not set. AI features disabled.")
             return None
             
         genai.configure(api_key=api_key)
-        # --- THIS IS FIXED ---
-        # Changed 'gemini-1.0-pro' to the more stable 'gemini-pro' model name
-        # to resolve the 404 API version error.
         model = genai.GenerativeModel('gemini-pro')
         print("[Gemini Analyzer] Successfully configured Gemini model.")
         return model

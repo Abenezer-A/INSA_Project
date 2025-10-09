@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Awavs Scanner — Dashboard</title>
+  <link href="/output.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', ui-sans-serif, system-ui; }
+    .prose { max-width: 100%; color: #d1d5db; } /* prose dark mode */
+    .prose a { color: #67e8f9; }
+    .prose strong { color: #f1f5f9; }
+    .prose h1, .prose h2, .prose h3, .prose h4 { color: #f8fafc; }
+    .prose pre { background-color: #0f172a; color: #e2e8f0; }
+    #siteTree ul { padding-left: 1rem; } #siteTree li { margin-top: 0.25rem; }
+    #siteTree .folder { font-weight: 600; cursor: pointer; color: #94a3b8; } 
+    #siteTree .folder::before { content: '📁 '; } 
+    #siteTree .file { color: #cbd5e1; }
+    #siteTree .file::before { content: '📄 '; }
+  </style>
+</head>
+<body class="bg-grid text-slate-300">
+
+  <div class="flex flex-col h-screen">
+    <!-- Global Header -->
+    <header class="header-dark p-3 flex items-center justify-between shrink-0 z-10 shadow-lg">
+      <div class="flex items-center gap-3">
+        <img src="/logo.png" alt="Awavs Logo" class="w-8 h-8">
+        <h1 class="text-xl font-bold tracking-tight text-white heading-font">AWAVS</h1>
+      </div>
+      <div class="flex items-center">
+        <div class="relative">
+          <button id="profileBtn" class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center ring-2 ring-cyan-500 transition focus:outline-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          </button>
+          <!-- Dropdown Menu -->
+          <div id="profileDropdown" class="hidden absolute right-0 mt-2 w-48 bg-slate-800 rounded-md shadow-lg py-1 ring-1 ring-black ring-opacity-20 border border-slate-700">
+            <a href="#" id="profileLink" class="flex items-center px-4 py-2 text-sm text-slate-300 hover:bg-slate-700">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3 text-slate-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-6-3a2 2 0 11-4 0 2 2 0 014 0zm-2 4a5 5 0 00-4.546 2.916A5.986 5.986 0 0010 16a5.986 5.986 0 004.546-2.084A5 5 0 0012 11z" clip-rule="evenodd" /></svg>
+              Profile
+            </a>
+            <a href="#" id="logoutBtn" class="flex items-center px-4 py-2 text-sm text-slate-300 hover:bg-slate-700">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3 text-slate-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clip-rule="evenodd" /></svg>
+              Logout
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="w-64 sidebar-dark flex flex-col">
+      <div class="p-4 flex-grow flex flex-col">
+        <div>
+          <button id="newScanBtn" class="btn btn-cyber-primary w-full">
+            New Scan Protocol
+          </button>
+          <div class="mt-6">
+            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">System Stats</h3>
+            <div class="mt-3 space-y-3">
+              <div class="stat-card-dark">
+                <div class="text-sm text-slate-400">Total Scans</div>
+                <div id="statsTotalScans" class="text-lg font-bold text-white">0</div>
+              </div>
+              <div class="stat-card-dark">
+                <div class="text-sm text-slate-400">Active Scans</div>
+                <div id="statsRunningScans" class="text-lg font-bold text-white">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-auto pt-6">
+          <div class="flex justify-center gap-6">
+            <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="text-slate-500 hover:text-slate-300 transition"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.168 6.839 9.49.5.092.682-.217.682-.482 0-.237-.009-.868-.014-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.031-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.378.203 2.398.1 2.651.64.7 1.03 1.595 1.03 2.688 0 3.848-2.338 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.001 10.001 0 0022 12c0-5.523-4.477-10-10-10z" clip-rule="evenodd" /></svg></a>
+          </div>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-700 text-sm">
+        <div id="wsStatus" class="flex items-center text-slate-500">Connecting...</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+      <header class="header-dark p-4 flex items-center justify-end shrink-0">
+        <div class="flex items-center gap-4">
+          <input id="searchInput" placeholder="Search target, status, vulnerability..." class="input-cyber w-64">
+          <select id="statusFilter" class="input-cyber"><option value="">All statuses</option><option>STARTED</option><option>RUNNING</option><option>COMPLETED</option><option>FAILED</option><option>CANCELLED</option></select>
+          <select id="severityFilter" class="input-cyber"><option value="">All severities</option><option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option><option>INFO</option></select>
+          <button id="clearFilters" class="btn btn-cyber">Clear Filters</button>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2">
+            <div class="bg-slate-800/50 rounded-lg border border-slate-700">
+              <div class="p-5 flex items-center justify-between border-b border-slate-700">
+                <div>
+                  <h2 class="font-semibold text-lg text-white">Scan History</h2>
+                  <p class="text-sm text-slate-400" id="scanCount">Loading scans...</p>
+                </div>
+                <div class="flex gap-2">
+                  <button id="refreshBtn" class="btn btn-cyber"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 110 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" /></svg></button>
+                  <button id="deleteScansBtn" class="btn btn-danger"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>Delete All</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead class="table-header-dark"><tr class="text-left"><th class="px-5 py-3">ID</th><th class="px-5 py-3">Target</th><th class="px-5 py-3">Status</th><th class="px-5 py-3">Scan Types</th><th class="px-5 py-3">Created</th><th class="px-5 py-3">Vulns</th><th class="px-5 py-3">Actions</th></tr></thead><tbody id="scanTableBody" class="divide-y divide-slate-700"></tbody></table></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-1">
+            <div class="bg-slate-800/50 rounded-lg border border-slate-700">
+              <div class="p-5 border-b border-slate-700">
+                <h2 class="font-semibold text-lg text-white">Vulnerability Overview</h2>
+                <p class="text-sm text-slate-400">Total findings by severity.</p>
+              </div>
+              <div class="p-5"><div class="relative h-48"><canvas id="severityBarChart"></canvas></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    </div>
+  </div>
+  
+  <div id="drawer" class="fixed inset-0 bg-black/60 z-50 flex hidden">
+    <aside class="h-full w-full max-w-xs bg-slate-900 p-4 overflow-y-auto border-r border-slate-700">
+        <h3 id="siteTreeTitle" class="font-semibold mb-3 text-slate-300">Discovered Assets</h3>
+        <div id="siteTree" class="text-sm"></div>
+    </aside>
+    <div class="h-full w-full bg-slate-800 overflow-y-auto relative text-slate-300">
+        <button id="drawerClose" class="absolute top-4 right-4 btn btn-icon btn-cyber">&times;</button>
+        <div id="drawerContent" class="p-6"></div>
+    </div>
+  </div>
+
+  <div id="newScanModal" class="modal-container hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content-dark">
+      <div class="modal-header-dark"><h3 class="modal-title heading-font text-white">New Scan Protocol</h3><button class="modal-close text-slate-400 hover:text-white">&times;</button></div>
+      <div class="modal-body-dark">
+        <form id="scanForm" class="space-y-4">
+          <div class="flex border-b border-slate-700">
+            <button type="button" id="singleTargetTab" class="px-4 py-2 -mb-px border-b-2 border-cyan-500 text-cyan-400 font-semibold">Single Target</button>
+            <button type="button" id="bulkTargetTab" class="px-4 py-2 text-slate-400 hover:text-cyan-400">Bulk Targets</button>
+          </div>
+          <div id="singleTargetInput">
+            <input type="url" id="targetUrl" placeholder="https://example.com" class="input-cyber w-full"/>
+          </div>
+          <div id="bulkTargetInput" class="hidden">
+            <div class="flex items-start gap-2">
+              <textarea id="targetUrlsBulk" rows="5" placeholder="Enter one URL per line..." class="input-cyber w-full font-mono text-xs"></textarea>
+              <div>
+                <button type="button" id="uploadFileBtn" class="btn btn-sm btn-cyber flex justify-center w-full" title="Upload a .txt file with URLs">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clip-rule="evenodd" /></svg>
+                </button>
+                <input type="file" id="targetUrlsFile" class="hidden" accept=".txt">
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Maximum 50 URLs per submission.</p>
+          </div>
+          <div class="border border-slate-700 p-4 rounded-lg space-y-4 text-sm">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm text-slate-300">
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Discovery <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="discovery">All</button></legend><div data-fieldset-target="discovery"><input type="checkbox" id="st_sub" value="SUBDOMAIN_SCAN"> <label for="st_sub">Subdomain Discovery</label></div></fieldset>
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">SQL Injection <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="sqli">All</button></legend><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_e" value="SQLI_ERROR_BASED"> <label for="st_sqli_e">Error-Based</label></div><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_b" value="SQLI_BLIND_BASED"> <label for="st_sqli_b">Boolean-Blind</label></div><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_t" value="SQLI_TIME_BASED"> <label for="st_sqli_t">Time-Based Blind</label></div><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_ab" value="SQLI_AUTH_BYPASS"> <label for="st_sqli_ab">Auth Bypass</label></div></fieldset>
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Cross-Site Scripting <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="xss">All</button></legend><div data-fieldset-target="xss"><input type="checkbox" id="st_xss_r" value="XSS_REFLECTED"> <label for="st_xss_r">Reflected</label></div><div data-fieldset-target="xss"><input type="checkbox" id="st_xss_s" value="XSS_STORED"> <label for="st_xss_s">Stored</label></div><div data-fieldset-target="xss"><input type="checkbox" id="st_xss_d" value="XSS_DOM"> <label for="st_xss_d">DOM-Based (Active)</label></div><div data-fieldset-target="xss"><input type="checkbox" id="st_js_dom" value="JS_ANALYSIS_DOM_XSS"> <label for="st_js_dom">DOM-Based (JS Analysis)</label></div></fieldset>
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Broad Scans <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="nuclei">All</button></legend><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_cve" value="NUCLEI_CVE"> <label for="st_n_cve">Known CVEs</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_ssrf" value="NUCLEI_SSRF"> <label for="st_n_ssrf">SSRF</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_misc" value="NUCLEI_MISCONFIGURATION"> <label for="st_n_misc">Misconfigurations</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_ssti" value="NUCLEI_SSTI"> <label for="st_n_ssti">Template Injection</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_cmd" value="NUCLEI_CMD_INJECTION"> <label for="st_n_cmd">Command Injection</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_exp" value="NUCLEI_EXPOSED_PANELS"> <label for="st_n_exp">Exposed Panels</label></div></fieldset>
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Logic & Access Control <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="logic">All</button></legend><div data-fieldset-target="logic"><input type="checkbox" id="st_bola" value="BOLA_IDOR"> <label for="st_bola">BOLA / IDOR</label></div><div data-fieldset-target="logic"><input type="checkbox" id="st_ma" value="MASS_ASSIGNMENT"> <label for="st_ma">Mass Assignment</label></div><div data-fieldset-target="logic"><input type="checkbox" id="st_upload" value="INSECURE_FILE_UPLOAD"> <label for="st_upload">File Upload</label></div></fieldset>
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Configuration & Headers <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="config">All</button></legend><div data-fieldset-target="config"><input type="checkbox" id="st_header_analysis" value="HEADER_ANALYSIS"> <label for="st_header_analysis">Header Analysis</label></div><div data-fieldset-target="config"><input type="checkbox" id="st_js" value="JS_SECRETS_SCAN"> <label for="st_js">Secrets in JS</label></div><div data-fieldset-target="config"><input type="checkbox" id="st_jwt" value="WEAK_JWT_SECRET"> <label for="st_jwt">Weak JWT Secret</label></div></fieldset>
+            </div>
+          </div>
+          <div class="border border-slate-700 p-3 rounded-lg">
+            <button type="button" id="toggleAuthBtn" class="text-sm text-cyan-400 font-semibold w-full text-left">Add Authentication (Optional)</button>
+            <div id="authSection" class="hidden mt-3 pt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+              <select id="authMethod" class="input-cyber col-span-2"><option value="none">None</option><option value="cookie">Session Cookie</option><option value="form">Form Login</option><option value="bearer">Bearer Token</option></select>
+              <div id="cookieAuthFields" class="hidden col-span-2 grid md:grid-cols-2 gap-3"><input type="text" id="cookieName" placeholder="Cookie Name" class="input-cyber" /><input type="text" id="cookieValue" placeholder="Cookie Value" class="input-cyber" /></div>
+              <div id="formAuthFields" class="hidden col-span-2 grid md:grid-cols-2 gap-3"><input type="text" id="username" placeholder="Username or Email" class="input-cyber" /><input type="password" id="password" placeholder="Password" class="input-cyber" /></div>
+              <div id="bearerAuthFields" class="hidden col-span-2"><textarea id="bearerToken" placeholder="Bearer Token Value" rows="2" class="input-cyber w-full"></textarea></div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer-dark"><button class="btn btn-sm btn-cyber modal-close">Cancel</button><button form="scanForm" type="submit" class="btn btn-cyber-primary btn-sm"><span class="btn-text">Initiate Scan</span><span class="btn-spinner"></span></button></div>
+    </div>
+  </div>
+  <div id="confirmModal" class="modal-container hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content-dark w-full max-w-md">
+      <div class="modal-header-dark"><h3 class="modal-title" id="confirmTitle">Confirm Action</h3><button class="modal-close text-slate-400 hover:text-white">&times;</button></div>
+      <div class="modal-body-dark bg-slate-800"><p id="confirmText">Are you sure?</p></div>
+      <div class="modal-footer-dark"><button class="btn btn-cyber modal-close">Cancel</button><button id="confirmBtn" class="btn btn-danger">Confirm</button></div>
+    </div>
+  </div>
+  <div id="profileModal" class="modal-container hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content-dark max-w-2xl">
+      <div class="modal-header-dark"><h3 class="modal-title text-white">Profile Management</h3><button class="modal-close text-slate-400 hover:text-white">&times;</button></div>
+      <div class="modal-body-dark"><div class="grid grid-cols-1 md:grid-cols-3 gap-6"><div class="md:col-span-1 flex flex-col items-center text-center p-4 border-b md:border-b-0 md:border-r border-slate-700"><div class="w-24 h-24 rounded-full bg-slate-700 flex items-center justify-center mb-3"><svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg></div><h4 id="profileModalUsername" class="font-semibold capitalize truncate w-full text-white">Loading...</h4><p id="profileModalEmail" class="text-sm text-slate-400 truncate w-full">loading...</p></div><div class="md:col-span-2 p-4"><form class="space-y-4"><div><h4 class="font-semibold text-white">Change Password</h4><p class="text-sm text-slate-400">Update your password for enhanced security.</p></div><div class="space-y-3 pt-2"><div><label for="currentPassword" class="text-sm font-medium text-slate-300">Current Password</label><input type="password" id="currentPassword" class="input-cyber w-full mt-1"></div><div><label for="newPassword" class="text-sm font-medium text-slate-300">New Password</label><input type="password" id="newPassword" class="input-cyber w-full mt-1"></div><div><label for="confirmPassword" class="text-sm font-medium text-slate-300">Confirm New Password</label><input type="password" id="confirmPassword" class="input-cyber w-full mt-1"></div></div></form></div></div></div>
+      <div class="modal-footer-dark"><button class="btn btn-cyber modal-close">Cancel</button><button class="btn btn-cyber-primary"><span class="btn-text">Save Changes</span><span class="btn-spinner"></span></button></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed top-5 right-5 z-[100] space-y-2"></div>
+  <script src="app.js"></script>
+</body>
+</html>

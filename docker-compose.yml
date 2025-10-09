@@ -2,7 +2,7 @@
 # Run this from the project's root directory using: docker-compose up --build
 
 services:
-
+  # --- Backend Service (FastAPI Scanning Engine) ---
   backend:
     build:
       context: .
@@ -17,6 +17,21 @@ services:
       - db
       - redis
 
+  # --- NEW: RQ Worker Service (for background jobs) ---
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    # --- THE FIX: Removed the invalid --timeout flag from the worker command ---
+    command: rq worker -u redis://redis:6379/0 default
+    volumes:
+      - ./backend/app:/app/app
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - db
+  
   # --- Frontend Service (Vanilla JS User Interface) ---
   frontend:
     build:

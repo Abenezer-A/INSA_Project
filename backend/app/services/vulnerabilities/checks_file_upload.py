@@ -3,7 +3,7 @@ import io
 from typing import List, Dict, Any, Optional
 from urllib.parse import urljoin
 
-from .common.utils import get_authenticated_session, generate_curl_poc
+from app.services.common.utils import get_authenticated_session, generate_curl_poc
 
 def check_unrestricted_file_upload(base_url: str, form_details: Dict[str, Any], verify_ssl: bool, auth: Optional[Dict[str, Any]] = None) -> List[Dict]:
     """
@@ -57,7 +57,41 @@ def check_unrestricted_file_upload(base_url: str, form_details: Dict[str, Any], 
                     "evidence": f"File successfully uploaded and executed. Accessible at: {test_url}",
                     "poc": poc_command
                 })
+                # Found the critical vuln, no need to check for oversized files
                 return findings
         except requests.RequestException:
             continue
+    
+    # --- NEW CHECK FOR OVERSIZED FILE ---
+    try:
+        # Create a 25MB file in memory (25 * 1024 * 1024 bytes)
+        large_file_content = b'\0' * 26214400 
+        large_files = {
+            file_field_name: ("large_file.dat", io.BytesIO(large_file_content), "application/octet-stream")
+        }
+        response = session.post(action_url, data=data, files=large_files, timeout=30, verify=verify_ssl)
+        # If the server accepts it without error (e.g., 413 Payload Too Large), it's vulnerable.
+        if response.ok:
+            findings.append({
+                "type": "Lack of File Size Limit (DoS)",
+                "severity": "Medium",
+                "url": action_url,
+                "payload": "25MB file upload attempt",
+                "evidence": f"The server accepted an oversized 25MB file with a {response.status_code} status, which could lead to a Denial of Service.",
+                "poc": f"curl -X POST '{action_url}' -F '{file_field_name}=@(dd if=/dev/zero bs=1M count=25)'"
+            })
+    except requests.RequestException as e:
+        # A timeout here is actually a good sign, means the server is struggling (and vulnerable)
+        if "timeout" in str(e).lower():
+             findings.append({
+                "type": "Lack of File Size Limit (DoS)",
+                "severity": "Medium",
+                "url": action_url,
+                "payload": "25MB file upload attempt",
+                "evidence": "The server timed out when attempting to upload an oversized 25MB file, indicating a potential Denial of Service vulnerability.",
+                 "poc": f"curl -X POST '{action_url}' -F '{file_field_name}=@(dd if=/dev/zero bs=1M count=25)'"
+            })
+        else:
+            print(f"[Oversized File Check] Request failed for {action_url}: {e}")
+
     return findings

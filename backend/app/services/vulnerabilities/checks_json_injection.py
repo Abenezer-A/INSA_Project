@@ -4,8 +4,8 @@ from typing import List, Dict, Any, Optional
 import copy
 
 # Local application imports
-from .common.payloads import PAYLOADS
-from .common.utils import get_authenticated_session, generate_curl_poc
+from app.services.common.payloads import PAYLOADS
+from app.services.common.utils import get_authenticated_session, generate_curl_poc
 
 def check_injections_in_json_body(
     url: str,
