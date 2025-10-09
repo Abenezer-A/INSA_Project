@@ -14,7 +14,13 @@ def run_subfinder(target_url: str) -> List[str]:
         command = ["subfinder", "-d", domain, "-silent"]
         result = subprocess.run(command, capture_output=True, text=True, check=True, timeout=300)
         subdomains = result.stdout.strip().split('\n')
-        unique_hosts = set(sub for sub in subdomains if sub)
+
+        # --- THE FIX ---
+        # Filter out the root domain itself from the results for clarity.
+        # This prevents the target (e.g., 'vulnbank.org') from appearing in its own subdomain list.
+        unique_hosts = {sub for sub in subdomains if sub and sub.strip().lower() != domain.lower()}
+        # --- END FIX ---
+        
         print(f"[Subfinder] Found {len(unique_hosts)} subdomains.")
         return list(unique_hosts)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:

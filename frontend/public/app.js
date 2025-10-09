@@ -139,9 +139,11 @@ const UI = {
     const tbody = this.$(this.el.scanTableBody);
     if (!tbody) return;
     tbody.innerHTML = '';
+    
     const q = this.$(this.el.searchInput).value.toLowerCase();
     const statusF = this.$(this.el.statusFilter).value;
     const sevF = this.$(this.el.severityFilter).value;
+
     const filtered = scans.filter(s => {
       const match = !q || JSON.stringify(s).toLowerCase().includes(q);
       const statusOk = !statusF || s.status === statusF;
@@ -149,9 +151,11 @@ const UI = {
       const sevOk = !sevF || (totalVulns > 0 && ((s.vulnerabilities || []).some(v => v.severity === sevF) || (s.attack_paths || []).some(p => p.severity === sevF)));
       return match && statusOk && sevOk;
     });
+    
     this.$(this.el.scanCount).textContent = `${filtered.length} of ${scans.length} scans shown`;
     this.$(this.el.statsTotalScans).textContent = scans.length;
     this.$(this.el.statsRunningScans).textContent = State.activeScans;
+    
     filtered.forEach(s => {
       const tr = document.createElement('tr');
       tr.className = 'table-row-dark';
@@ -454,19 +458,9 @@ function setupDelegatedEventListeners() {
                     body: JSON.stringify({ urls: targetUrls, scan_types, auth })
                 });
                 UI.showToast(`Successfully queued ${res.successful} of ${targetUrls.length} scans.`, 'success');
-                // For bulk scans, a full refresh is the most reliable way to show all new scans.
-                await loadScans();
             } else {
-                // --- THE FIX ---
-                // The API.startScan now returns the newly created scan object.
-                const newScan = await API.startScan({ url: targetUrls[0], scan_types, auth });
-                // Add the new scan to the top of our local state.
-                State.scans.unshift(newScan);
-                // Re-render the table immediately with the new scan.
-                UI.renderScans(State.scans);
-                UI.updateSeverityChart(State.scans);
-                // --- END FIX ---
-                UI.showToast('Scan started successfully!', 'success');
+                await API.startScan({ url: targetUrls[0], scan_types, auth });
+                UI.showToast('Scan initiated successfully!', 'success');
             }
             UI.hideModal('newScanModal');
             e.target.reset();
@@ -488,18 +482,23 @@ function connectWebSocket() {
 
     ws.onopen = () => { wsStatusEl.innerHTML = '●<span class="ml-2">Real-time connection active</span>'; wsStatusEl.className = 'flex items-center text-green-500 text-xs'; };
     ws.onclose = () => { wsStatusEl.innerHTML = '●<span class="ml-2">Connection lost. Reconnecting...</span>'; wsStatusEl.className = 'flex items-center text-red-500 text-xs'; setTimeout(connectWebSocket, 5000); };
-    ws.onerror = () => ws.close();
+    ws.onerror = (err) => { console.error('WebSocket Error:', err); ws.close(); };
     ws.onmessage = (event) => {
         const message = JSON.parse(event.data);
         const index = State.scans.findIndex(s => s.id === message.id);
-        if (index !== -1) State.scans[index] = message;
-        else State.scans.unshift(message);
+
+        if (index !== -1) {
+            State.scans[index] = message;
+        } else {
+            State.scans.unshift(message);
+        }
         
         UI.renderScans(State.scans);
         UI.updateSeverityChart(State.scans);
 
-        if (State.activeDrawerScanId && message.id === State.activeDrawerScanId) {
-            console.log(`[WebSocket] Received live update for active scan #${message.id}`);
+        const isDrawerVisible = !UI.$('#drawer').classList.contains('hidden');
+        if (isDrawerVisible && State.activeDrawerScanId && message.id === State.activeDrawerScanId) {
+            console.log(`[WebSocket] Live updating open drawer for scan #${message.id}`);
             const drawerContent = UI.$(UI.el.drawerContent);
             if (drawerContent) {
                 drawerContent.innerHTML = ''; 
@@ -569,6 +568,7 @@ function renderReport(scan) {
   const assetHtml = `
     <h3 class="font-semibold text-lg mb-3 text-white">Discovered Attack Surface</h3>
     <div class="space-y-2 mb-8">
+      ${renderAssetList('Subdomains', assets.subdomains, (item) => `<li class="p-1 truncate text-slate-400 font-mono text-xs">${item}</li>`)}
       ${renderAssetList('Links', assets.links, (item) => `<li class="p-1 truncate text-slate-400">${item}</li>`)}
       ${renderAssetList('JavaScript Files', assets.discovered_scripts, (item) => `<li class="p-1 truncate text-slate-400">${item}</li>`)}
       ${renderAssetList('Forms', assets.forms, (item) => `<li class="p-1 text-slate-400 font-mono text-xs">${item.method.toUpperCase()} ${item.action || item.url}</li>`)}
@@ -707,6 +707,16 @@ async function init() {
     }
 
     connectWebSocket();
+    
+    // --- THE FINAL FIX: SMART POLLING ---
+    // This setInterval acts as a safety net to guarantee UI synchronization.
+    setInterval(async () => {
+        // Only poll for updates if there are active scans.
+        if (State.activeScans > 0) {
+            console.log(`[Polling] ${State.activeScans} active scans detected. Fetching updates.`);
+            await loadScans();
+        }
+    }, 10000); // Poll every 10 seconds.
 }
 
 document.addEventListener('DOMContentLoaded', init);

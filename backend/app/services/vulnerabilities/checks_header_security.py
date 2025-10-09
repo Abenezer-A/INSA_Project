@@ -1,7 +1,9 @@
+# backend/app/services/vulnerabilities/checks_header_security.py
+
 import requests
 from typing import List, Dict, Any, Optional
 
-from app.services.common.utils import get_authenticated_session, generate_curl_poc
+from app.services.common.utils import get_authenticated_session
 
 # A dictionary defining the security headers to check, their purpose, and severity.
 SECURITY_HEADERS_CHECKS = {
@@ -50,22 +52,36 @@ def check_security_headers(
         
         for header_name, (severity, evidence) in SECURITY_HEADERS_CHECKS.items():
             if header_name not in headers:
+                
+                # --- THE FIX ---
+                # Generate a more descriptive and specific PoC for each missing header.
+                # This guides the user on what to observe in the output.
+                poc_command = (
+                    f"Run the following command and observe that the '{header_name}' header is missing from the server's response headers (lines starting with '<'):\n\n"
+                    f"curl -v '{url}'"
+                )
+                # --- END FIX ---
+
                 findings.append({
                     "type": f"Missing Security Header: {header_name.title()}",
                     "severity": severity,
                     "url": url,
                     "evidence": evidence,
-                    "poc": generate_curl_poc(url=url, auth=auth, headers={"X-Dummy-Header-For-Display": "Only"}) # A simple curl to show headers
+                    "poc": poc_command # Use the new, descriptive PoC
                 })
         
         # Specific check for X-Frame-Options value
         if "x-frame-options" in headers and headers["x-frame-options"].lower() not in ["deny", "sameorigin"]:
+             poc_command = (
+                    f"Run the following command and observe that the 'x-frame-options' header has an insecure value ('{headers['x-frame-options']}'):\n\n"
+                    f"curl -v '{url}'"
+                )
              findings.append({
                 "type": "Insecure X-Frame-Options Header",
                 "severity": "INFO",
                 "url": url,
                 "evidence": f"The X-Frame-Options header is set to an insecure value: '{headers['x-frame-options']}'. It should be 'DENY' or 'SAMEORIGIN' to prevent clickjacking.",
-                "poc": generate_curl_poc(url=url, auth=auth, headers={"X-Dummy-Header-For-Display": "Only"})
+                "poc": poc_command
             })
 
 
