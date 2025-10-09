@@ -124,14 +124,28 @@ async def run_full_scan(scan_id: int, target_url: str):
             await fetch_and_broadcast_scan_state(db, scan_id)
             if not get_scan_and_check_status(db, scan_id): return
 
-        # --- Phase 2: Tool-Based Scans (Subfinder, Nuclei) ---
+        # --- Phase 2 & 3: Asset Discovery ---
         all_targets_to_scan = {target_url}
+        discovered_assets = {}
         if "SUBDOMAIN_SCAN" in scan_types:
             await log_and_broadcast(db, scan_id, "Discovering subdomains with Subfinder...")
             subdomains = external_tools.run_subfinder(target_url)
             await log_and_broadcast(db, scan_id, f"Found {len(subdomains)} subdomains.")
             all_targets_to_scan.update(subdomains)
-
+            discovered_assets["subdomains"] = subdomains
+        if deep_check_types:
+            await log_and_broadcast(db, scan_id, f"Starting deep crawl of {target_url}...")
+            crawler = SiteCrawler(base_url=target_url, auth_creds=auth_config)
+            crawler_assets = await crawler.crawl(verify_ssl=verify_ssl, page=page)
+            discovered_assets.update(crawler_assets)
+        if discovered_assets:
+            db_scan = get_scan_and_check_status(db, scan_id)
+            if not db_scan: return
+            db_scan.discovered_assets = discovered_assets
+            db.commit()
+            await fetch_and_broadcast_scan_state(db, scan_id)
+            
+        # --- Phase 2 Continued: Nuclei ---
         nuclei_template_map = {"NUCLEI_CVE": "cves/", "NUCLEI_SSRF": "ssrf/", "NUCLEI_MISCONFIGURATION": "misconfiguration/", "NUCLEI_SSTI": "vulnerabilities/ssti/", "NUCLEI_CMD_INJECTION": "vulnerabilities/injection/", "NUCLEI_EXPOSED_PANELS": "exposed-panels/"}
         nuclei_templates_to_run = {path for st, path in nuclei_template_map.items() if st in scan_types}
         if nuclei_templates_to_run:
@@ -141,18 +155,6 @@ async def run_full_scan(scan_id: int, target_url: str):
             await fetch_and_broadcast_scan_state(db, scan_id)
             if not get_scan_and_check_status(db, scan_id): return
             await log_and_broadcast(db, scan_id, "Nuclei scan phase completed.")
-
-        # --- Phase 3: Deep Crawl & Asset Discovery ---
-        discovered_assets = {}
-        if deep_check_types:
-            await log_and_broadcast(db, scan_id, f"Starting deep crawl of {target_url}...")
-            crawler = SiteCrawler(base_url=target_url, auth_creds=auth_config)
-            discovered_assets = await crawler.crawl(verify_ssl=verify_ssl, page=page)
-            db_scan = get_scan_and_check_status(db, scan_id)
-            if not db_scan: return
-            db_scan.discovered_assets = discovered_assets
-            db.commit()
-            await fetch_and_broadcast_scan_state(db, scan_id)
 
         # --- Phase 4: Targeted Vulnerability Probing ---
         await log_and_broadcast(db, scan_id, "Running targeted vulnerability probes...")
@@ -172,10 +174,9 @@ async def run_full_scan(scan_id: int, target_url: str):
             await fetch_and_broadcast_scan_state(db, scan_id)
             if not get_scan_and_check_status(db, scan_id): return
 
-            # PROFESSIONAL STRATEGY: Focus on URLs that actually accept parameters
             sqlmap_targets = {link for link in discovered_assets.get("links", []) if '?' in link}
             await log_and_broadcast(db, scan_id, f"Running focused SQLmap scans on {len(sqlmap_targets)} parameterized endpoints...")
-            for i, target in enumerate(list(sqlmap_targets)[:50]): # Limit to prevent extreme scan times
+            for i, target in enumerate(list(sqlmap_targets)[:50]):
                 if not get_scan_and_check_status(db, scan_id): return
                 if i > 0 and i % 10 == 0: await log_and_broadcast(db, scan_id, f"SQLmap progress: {i}/{len(sqlmap_targets)}")
                 for finding in sqlmap_wrapper.run_sqlmap(target, auth_config, technique_str, crawl_level=0):
@@ -189,7 +190,6 @@ async def run_full_scan(scan_id: int, target_url: str):
         if "XSS_STORED" in scan_types: xss_types_to_scan.append("stored")
 
         if xss_types_to_scan:
-            # PROFESSIONAL STRATEGY: Identify high-value targets for server-side XSS
             urls_with_params = {link for link in discovered_assets.get("links", []) if '?' in link}
             form_action_urls = {urljoin(target_url, form.get("action", "")) for form in discovered_assets.get("forms", [])}
             dalfox_targets = list(urls_with_params | form_action_urls)
@@ -205,7 +205,6 @@ async def run_full_scan(scan_id: int, target_url: str):
             await log_and_broadcast(db, scan_id, "Dalfox scan phase completed.")
 
         if "XSS_DOM" in scan_types:
-            # CORRECT STRATEGY FOR DOM XSS: Test all discovered pages
             all_discovered_urls = list(discovered_assets.get("links", {target_url}))
             total_urls_to_scan = len(all_discovered_urls)
             await log_and_broadcast(db, scan_id, f"Running active DOM XSS scan on {total_urls_to_scan} URLs...")
@@ -318,26 +317,32 @@ async def run_full_scan(scan_id: int, target_url: str):
         attack_path_analyzer.correlate_findings(db, final_scan_state)
         await fetch_and_broadcast_scan_state(db, scan_id)
 
-        db_scan = get_scan_and_check_status(db, scan_id)
-        if db_scan:
-            db_scan.status = models.ScanStatus.COMPLETED
-            await log_and_broadcast(db, scan_id, "Scan Completed")
-
     except Exception as e:
         print(f"[Orchestrator] FATAL ERROR during scan #{scan_id}: {e}")
         import traceback; traceback.print_exc()
         db_scan = get_scan_and_check_status(db, scan_id)
         if db_scan and db_scan.status != models.ScanStatus.CANCELLED: 
             db_scan.status = models.ScanStatus.FAILED
+            db.commit()
             await log_and_broadcast(db, scan_id, f"Scan Failed: An unexpected error occurred. Check backend logs.")
     
     finally:
         if browser: await browser.close()
         await p.stop()
+        
+        db.expire_all()
         db_scan = db.query(models.Scan).filter(models.Scan.id == scan_id).first()
+
         if db_scan:
+            if db_scan.status not in [models.ScanStatus.FAILED, models.ScanStatus.CANCELLED]:
+                db_scan.status = models.ScanStatus.COMPLETED
+                await log_and_broadcast(db, scan_id, "Scan Completed")
+
             db_scan.completed_at = datetime.utcnow()
             db.commit()
+
             print(f"[Orchestrator] === Scan #{scan_id} Finalized with status: {db_scan.status.name} ===")
+            
             await fetch_and_broadcast_scan_state(db, scan_id)
+        
         db.close()
