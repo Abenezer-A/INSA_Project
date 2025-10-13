@@ -120,35 +120,42 @@
         </section>
         
         <!-- Orchestration Layer Section -->
-        <section class="py-16 bg-slate-900">
-            <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
-                <p class="text-sm font-semibold text-slate-500 tracking-widest mb-8">ORCHESTRATION LAYER</p>
-                <div class="flex items-center justify-center gap-x-6 md:gap-x-10 gap-y-6 flex-wrap text-slate-500">
-                    
-                    <div class="flex items-center gap-3 text-cyan-400" title="Awavs Orchestration Engine">
-                        <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 21.5V18.5M12 21.5V17.5M15 21.5V18.5M2.5 12H5.5M2.5 9H5.5M2.5 15H5.5M9 2.5V5.5M12 2.5V6.5M15 2.5V5.5M21.5 12H18.5M21.5 9H18.5M21.5 15H18.5M16 16H8V8H16V16Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        <span class="font-bold heading-font text-lg">AWAVS ENGINE</span>
-                    </div>
-
-                    <div class="h-8 w-px bg-slate-700 hidden md:block"></div>
-
-                    <!-- Orchestrated Tools -->
-                    <a href="https://projectdiscovery.io/" target="_blank" rel="noopener" class="transition hover:text-white" title="Nuclei / ProjectDiscovery">
-                        <img class="tool-logo logo-inverted-on-dark h-7" src="https://mintcdn.com/projectdiscovery/QMSzxH-9WdJUK12B/logo/ProjectDiscovery-Logo-OnLight.svg?fit=max&auto=format&n=QMSzxH-9WdJUK12B&q=85&s=d73f50fceacc023eef895fa4749308fa" alt="ProjectDiscovery Logo">
-                    </a>
-                    <a href="https://sqlmap.org/" target="_blank" rel="noopener" class="transition hover:text-white opacity-70 hover:opacity-100" title="SQLmap">
-                        <span class="heading-font font-bold text-3xl tracking-wider">sqlmap</span>
-                    </a>
-                    <a href="https://github.com/hahwul/dalfox" target="_blank" rel="noopener" class="transition hover:text-white" title="Dalfox">
-                        <img class="tool-logo logo-inverted-on-dark h-8" src="https://dalfox.hahwul.com/images/favicon/favicon.svg" alt="Dalfox Logo">
-                    </a>
-                    <a href="https://playwright.dev/" target="_blank" rel="noopener" class="transition hover:text-white" title="Playwright">
-                        <img class="tool-logo h-8" src="https://playwright.dev/img/playwright-logo.svg" alt="Playwright Logo">
-                    </a>
-                </div>
+       <!-- Orchestration Layer Section -->
+<section class="py-16 bg-slate-900" aria-labelledby="orchestration-heading">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <!-- Changed <p> to <h2> for semantic correctness and accessibility -->
+        <h2 id="orchestration-heading" class="text-sm font-semibold text-slate-500 tracking-widest mb-8">ORCHESTRATION LAYER</h2>
+        <div class="flex items-center justify-center gap-x-6 md:gap-x-10 gap-y-6 flex-wrap text-slate-500">
+            
+            <div class="flex items-center gap-3 text-cyan-400" title="Awavs Orchestration Engine">
+                <!-- Hide decorative SVG from screen readers -->
+                <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M9 21.5V18.5M12 21.5V17.5M15 21.5V18.5M2.5 12H5.5M2.5 9H5.5M2.5 15H5.5M9 2.5V5.5M12 2.5V6.5M15 2.5V5.5M21.5 12H18.5M21.5 9H18.5M21.5 15H18.5M16 16H8V8H16V16Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="font-bold heading-font text-lg">AWAVS ENGINE</span>
             </div>
-        </section>
 
+            <div class="h-8 w-px bg-slate-700 hidden md:block" aria-hidden="true"></div>
+
+            <!-- Orchestrated Tools -->
+            <a href="https://projectdiscovery.io/" target="_blank" rel="noopener" class="transition hover:text-white" title="Nuclei / ProjectDiscovery">
+                <!-- Added lazy loading and dimensions for performance -->
+                <img class="tool-logo logo-inverted-on-dark h-7" src="https://mintcdn.com/projectdiscovery/QMSzxH-9WdJUK12B/logo/ProjectDiscovery-Logo-OnLight.svg?fit=max&auto=format&n=QMSzxH-9WdJUK12B&q=85&s=d73f50fceacc023eef895fa4749308fa" alt="ProjectDiscovery Logo" loading="lazy" height="28" width="160">
+            </a>
+            <a href="https://sqlmap.org/" target="_blank" rel="noopener" class="transition hover:text-white opacity-70 hover:opacity-100" title="SQLmap">
+                <span class="heading-font font-bold text-3xl tracking-wider">sqlmap</span>
+            </a>
+            <a href="https://github.com/hahwul/dalfox" target="_blank" rel="noopener" class="transition hover:text-white" title="Dalfox">
+                <!-- Added lazy loading and dimensions for performance -->
+                <img class="tool-logo logo-inverted-on-dark h-8" src="https://dalfox.hahwul.com/images/favicon/favicon.svg" alt="Dalfox Logo" loading="lazy" height="32" width="32">
+            </a>
+            <a href="https://playwright.dev/" target="_blank" rel="noopener" class="transition hover:text-white" title="Playwright">
+                <!-- Added lazy loading and dimensions for performance -->
+                <img class="tool-logo h-8" src="https://playwright.dev/img/playwright-logo.svg" alt="Playwright Logo" loading="lazy" height="32" width="32">
+            </a>
+        </div>
+    </div>
+</section>
         <!-- Final CTA Section -->
         <section class="py-24">
             <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
