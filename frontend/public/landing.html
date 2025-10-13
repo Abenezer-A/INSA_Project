@@ -53,35 +53,37 @@
                 <!-- SVG Visual Element -->
                 <div class="relative mt-20 max-w-5xl mx-auto">
                     <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 w-full h-px bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent"></div>
-                    <svg viewBox="0 0 800 300" class="w-full opacity-80" xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                            <radialGradient id="grad1" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
-                                <stop offset="0%" style="stop-color:rgb(3, 105, 161);stop-opacity:0.3" />
-                                <stop offset="100%" style="stop-color:rgb(15, 23, 42);stop-opacity:0" />
-                            </radialGradient>
-                        </defs>
-                        <g stroke="#1e293b" stroke-width="1">
-                            <line x1="0" y1="150" x2="800" y2="150" />
-                            <line x1="400" y1="0" x2="400" y2="300" />
-                            <line x1="200" y1="0" x2="200" y2="300" stroke-dasharray="2 4" />
-                            <line x1="600" y1="0" x2="600" y2="300" stroke-dasharray="2 4" />
-                        </g>
-                        <rect x="375" y="125" width="50" height="50" fill="url(#grad1)" stroke="#06b6d4" stroke-width="2" />
-                        <g stroke="#0891b2" stroke-width="1.5">
-                            <line x1="300" y1="50" x2="375" y2="125" />
-                            <circle cx="300" cy="50" r="5" fill="#0e7490" class="pulse-animate" />
-                            <line x1="500" y1="50" x2="425" y2="125" />
-                            <circle cx="500" cy="50" r="5" fill="#0e7490" />
-                            <line x1="150" y1="150" x2="375" y2="150" />
-                            <circle cx="150" cy="150" r="5" fill="#0e7490" />
-                            <line x1="650" y1="150" x2="425" y2="150" />
-                            <circle cx="650" cy="150" r="5" fill="#0e7490" class="pulse-animate" style="animation-delay: 1s;" />
-                             <line x1="300" y1="250" x2="375" y2="175" />
-                            <circle cx="300" cy="250" r="5" fill="#0e7490" />
-                             <line x1="500" y1="250" x2="425" y2="175" />
-                            <circle cx="500" cy="250" r="5" fill="#0e7490" class="pulse-animate" style="animation-delay: 0.5s;" />
-                        </g>
-                    </svg>
+                   <!-- Hide decorative SVG from screen readers and add a descriptive title -->
+<svg viewBox="0 0 800 300" class="w-full opacity-80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" role="img">
+    <title>Abstract network node visualization</title>
+    <defs>
+        <radialGradient id="grad1" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+            <stop offset="0%" style="stop-color:rgb(3, 105, 161);stop-opacity:0.3" />
+            <stop offset="100%" style="stop-color:rgb(15, 23, 42);stop-opacity:0" />
+        </radialGradient>
+    </defs>
+    <g stroke="#1e293b" stroke-width="1">
+        <line x1="0" y1="150" x2="800" y2="150" />
+        <line x1="400" y1="0" x2="400" y2="300" />
+        <line x1="200" y1="0" x2="200" y2="300" stroke-dasharray="2 4" />
+        <line x1="600" y1="0" x2="600" y2="300" stroke-dasharray="2 4" />
+    </g>
+    <rect x="375" y="125" width="50" height="50" fill="url(#grad1)" stroke="#06b6d4" stroke-width="2" />
+    <g stroke="#0891b2" stroke-width="1.5">
+        <line x1="300" y1="50" x2="375" y2="125" />
+        <circle cx="300" cy="50" r="5" fill="#0e7490" class="pulse-animate" />
+        <line x1="500" y1="50" x2="425" y2="125" />
+        <circle cx="500" cy="50" r="5" fill="#0e7490" />
+        <line x1="150" y1="150" x2="375" y2="150" />
+        <circle cx="150" cy="150" r="5" fill="#0e7490" />
+        <line x1="650" y1="150" x2="425" y2="150" />
+        <circle cx="650" cy="150" r="5" fill="#0e7490" class="pulse-animate" style="animation-delay: 1s;" />
+         <line x1="300" y1="250" x2="375" y2="175" />
+        <circle cx="300" cy="250" r="5" fill="#0e7490" />
+         <line x1="500" y1="250" x2="425" y2="175" />
+        <circle cx="500" cy="250" r="5" fill="#0e7490" class="pulse-animate" style="animation-delay: 0.5s;" />
+    </g>
+</svg>
                 </div>
             </div>
         </section>
