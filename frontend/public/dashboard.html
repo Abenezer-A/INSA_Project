@@ -212,48 +212,55 @@
     </div>
   </div>
 
-  <div id="newScanModal" class="modal-container hidden">
-    <div class="modal-backdrop"></div>
+  <!-- All modals now have ARIA roles for accessibility -->
+  <div id="newScanModal" class="modal-container hidden" role="dialog" aria-modal="true" aria-labelledby="newScanModalTitle">
+    <div class="modal-backdrop" tabindex="-1"></div>
     <div class="modal-content-dark">
-      <div class="modal-header-dark"><h3 class="modal-title heading-font text-white">New Scan Protocol</h3><button class="modal-close text-slate-400 hover:text-white">&times;</button></div>
+      <div class="modal-header-dark">
+        <h3 id="newScanModalTitle" class="modal-title heading-font text-white">New Scan Protocol</h3>
+        <button class="modal-close text-slate-400 hover:text-white" aria-label="Close modal">&times;</button>
+      </div>
       <div class="modal-body-dark">
         <form id="scanForm" class="space-y-4">
-          <div class="flex border-b border-slate-700">
-            <button type="button" id="singleTargetTab" class="px-4 py-2 -mb-px border-b-2 border-cyan-500 text-cyan-400 font-semibold">Single Target</button>
-            <button type="button" id="bulkTargetTab" class="px-4 py-2 text-slate-400 hover:text-cyan-400">Bulk Targets</button>
+          <!-- Added ARIA roles for tab interface -->
+          <div class="flex border-b border-slate-700" role="tablist" aria-label="Target input method">
+            <button type="button" id="singleTargetTab" class="px-4 py-2 -mb-px border-b-2 border-cyan-500 text-cyan-400 font-semibold" role="tab" aria-selected="true" aria-controls="singleTargetInput">Single Target</button>
+            <button type="button" id="bulkTargetTab" class="px-4 py-2 text-slate-400 hover:text-cyan-400" role="tab" aria-selected="false" aria-controls="bulkTargetInput" tabindex="-1">Bulk Targets</button>
           </div>
-          <div id="singleTargetInput">
+          <div id="singleTargetInput" role="tabpanel" aria-labelledby="singleTargetTab">
+            <label for="targetUrl" class="sr-only">Target URL</label>
             <input type="url" id="targetUrl" placeholder="https://example.com" class="input-cyber w-full"/>
           </div>
-          <div id="bulkTargetInput" class="hidden">
+          <div id="bulkTargetInput" class="hidden" role="tabpanel" aria-labelledby="bulkTargetTab" tabindex="0">
             <div class="flex items-start gap-2">
+              <label for="targetUrlsBulk" class="sr-only">Bulk Target URLs</label>
               <textarea id="targetUrlsBulk" rows="5" placeholder="Enter one URL per line..." class="input-cyber w-full font-mono text-xs"></textarea>
               <div>
-                <button type="button" id="uploadFileBtn" class="btn btn-sm btn-cyber flex justify-center w-full" title="Upload a .txt file with URLs">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clip-rule="evenodd" /></svg>
+                <button type="button" id="uploadFileBtn" class="btn btn-sm btn-cyber flex justify-center w-full" aria-label="Upload a .txt file with URLs">
+                  <svg xmlns="http://www.w.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clip-rule="evenodd" /></svg>
                 </button>
-                <input type="file" id="targetUrlsFile" class="hidden" accept=".txt">
+                <input type="file" id="targetUrlsFile" class="hidden" accept=".txt" aria-hidden="true" tabindex="-1">
               </div>
             </div>
             <p class="text-xs text-slate-500 mt-1">Maximum 50 URLs per submission.</p>
           </div>
           <div class="border border-slate-700 p-4 rounded-lg space-y-4 text-sm">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm text-slate-300">
-              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Discovery <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="discovery">All</button></legend><div data-fieldset-target="discovery"><input type="checkbox" id="st_sub" value="SUBDOMAIN_SCAN"> <label for="st_sub">Subdomain Discovery</label></div></fieldset>
-              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">SQL Injection <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="sqli">All</button></legend><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_e" value="SQLI_ERROR_BASED"> <label for="st_sqli_e">Error-Based</label></div><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_b" value="SQLI_BLIND_BASED"> <label for="st_sqli_b">Boolean-Blind</label></div><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_t" value="SQLI_TIME_BASED"> <label for="st_sqli_t">Time-Based Blind</label></div><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_ab" value="SQLI_AUTH_BYPASS"> <label for="st_sqli_ab">Auth Bypass</label></div></fieldset>
-              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Cross-Site Scripting <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="xss">All</button></legend><div data-fieldset-target="xss"><input type="checkbox" id="st_xss_r" value="XSS_REFLECTED"> <label for="st_xss_r">Reflected</label></div><div data-fieldset-target="xss"><input type="checkbox" id="st_xss_s" value="XSS_STORED"> <label for="st_xss_s">Stored</label></div><div data-fieldset-target="xss"><input type="checkbox" id="st_xss_d" value="XSS_DOM"> <label for="st_xss_d">DOM-Based (Active)</label></div><div data-fieldset-target="xss"><input type="checkbox" id="st_js_dom" value="JS_ANALYSIS_DOM_XSS"> <label for="st_js_dom">DOM-Based (JS Analysis)</label></div></fieldset>
-              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Broad Scans <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="nuclei">All</button></legend><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_cve" value="NUCLEI_CVE"> <label for="st_n_cve">Known CVEs</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_ssrf" value="NUCLEI_SSRF"> <label for="st_n_ssrf">SSRF</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_misc" value="NUCLEI_MISCONFIGURATION"> <label for="st_n_misc">Misconfigurations</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_ssti" value="NUCLEI_SSTI"> <label for="st_n_ssti">Template Injection</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_cmd" value="NUCLEI_CMD_INJECTION"> <label for="st_n_cmd">Command Injection</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_exp" value="NUCLEI_EXPOSED_PANELS"> <label for="st_n_exp">Exposed Panels</label></div></fieldset>
-              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Logic & Access Control <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="logic">All</button></legend><div data-fieldset-target="logic"><input type="checkbox" id="st_bola" value="BOLA_IDOR"> <label for="st_bola">BOLA / IDOR</label></div><div data-fieldset-target="logic"><input type="checkbox" id="st_ma" value="MASS_ASSIGNMENT"> <label for="st_ma">Mass Assignment</label></div><div data-fieldset-target="logic"><input type="checkbox" id="st_upload" value="INSECURE_FILE_UPLOAD"> <label for="st_upload">File Upload</label></div></fieldset>
-              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Configuration & Headers <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="config">All</button></legend><div data-fieldset-target="config"><input type="checkbox" id="st_header_analysis" value="HEADER_ANALYSIS"> <label for="st_header_analysis">Header Analysis</label></div><div data-fieldset-target="config"><input type="checkbox" id="st_js" value="JS_SECRETS_SCAN"> <label for="st_js">Secrets in JS</label></div><div data-fieldset-target="config"><input type="checkbox" id="st_jwt" value="WEAK_JWT_SECRET"> <label for="st_jwt">Weak JWT Secret</label></div></fieldset>
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Discovery <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="discovery" aria-label="Select all Discovery options">All</button></legend><div data-fieldset-target="discovery"><input type="checkbox" id="st_sub" value="SUBDOMAIN_SCAN"> <label for="st_sub">Subdomain Discovery</label></div></fieldset>
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">SQL Injection <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="sqli" aria-label="Select all SQL Injection options">All</button></legend><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_e" value="SQLI_ERROR_BASED"> <label for="st_sqli_e">Error-Based</label></div><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_b" value="SQLI_BLIND_BASED"> <label for="st_sqli_b">Boolean-Blind</label></div><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_t" value="SQLI_TIME_BASED"> <label for="st_sqli_t">Time-Based Blind</label></div><div data-fieldset-target="sqli"><input type="checkbox" id="st_sqli_ab" value="SQLI_AUTH_BYPASS"> <label for="st_sqli_ab">Auth Bypass</label></div></fieldset>
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Cross-Site Scripting <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="xss" aria-label="Select all Cross-Site Scripting options">All</button></legend><div data-fieldset-target="xss"><input type="checkbox" id="st_xss_r" value="XSS_REFLECTED"> <label for="st_xss_r">Reflected</label></div><div data-fieldset-target="xss"><input type="checkbox" id="st_xss_s" value="XSS_STORED"> <label for="st_xss_s">Stored</label></div><div data-fieldset-target="xss"><input type="checkbox" id="st_xss_d" value="XSS_DOM"> <label for="st_xss_d">DOM-Based (Active)</label></div><div data-fieldset-target="xss"><input type="checkbox" id="st_js_dom" value="JS_ANALYSIS_DOM_XSS"> <label for="st_js_dom">DOM-Based (JS Analysis)</label></div></fieldset>
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Broad Scans <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="nuclei" aria-label="Select all Broad Scans options">All</button></legend><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_cve" value="NUCLEI_CVE"> <label for="st_n_cve">Known CVEs</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_ssrf" value="NUCLEI_SSRF"> <label for="st_n_ssrf">SSRF</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_misc" value="NUCLEI_MISCONFIGURATION"> <label for="st_n_misc">Misconfigurations</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_ssti" value="NUCLEI_SSTI"> <label for="st_n_ssti">Template Injection</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_cmd" value="NUCLEI_CMD_INJECTION"> <label for="st_n_cmd">Command Injection</label></div><div data-fieldset-target="nuclei"><input type="checkbox" id="st_n_exp" value="NUCLEI_EXPOSED_PANELS"> <label for="st_n_exp">Exposed Panels</label></div></fieldset>
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Logic & Access Control <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="logic" aria-label="Select all Logic & Access Control options">All</button></legend><div data-fieldset-target="logic"><input type="checkbox" id="st_bola" value="BOLA_IDOR"> <label for="st_bola">BOLA / IDOR</label></div><div data-fieldset-target="logic"><input type="checkbox" id="st_ma" value="MASS_ASSIGNMENT"> <label for="st_ma">Mass Assignment</label></div><div data-fieldset-target="logic"><input type="checkbox" id="st_upload" value="INSECURE_FILE_UPLOAD"> <label for="st_upload">File Upload</label></div></fieldset>
+              <fieldset class="space-y-2"><legend class="font-semibold mb-2 flex justify-between items-center text-slate-200">Configuration & Headers <button type="button" class="text-xs font-normal text-cyan-400" data-fieldset="config" aria-label="Select all Configuration & Headers options">All</button></legend><div data-fieldset-target="config"><input type="checkbox" id="st_header_analysis" value="HEADER_ANALYSIS"> <label for="st_header_analysis">Header Analysis</label></div><div data-fieldset-target="config"><input type="checkbox" id="st_js" value="JS_SECRETS_SCAN"> <label for="st_js">Secrets in JS</label></div><div data-fieldset-target="config"><input type="checkbox" id="st_jwt" value="WEAK_JWT_SECRET"> <label for="st_jwt">Weak JWT Secret</label></div></fieldset>
             </div>
           </div>
           <div class="border border-slate-700 p-3 rounded-lg">
             <button type="button" id="toggleAuthBtn" class="text-sm text-cyan-400 font-semibold w-full text-left">Add Authentication (Optional)</button>
             <div id="authSection" class="hidden mt-3 pt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
-              <select id="authMethod" class="input-cyber col-span-2"><option value="none">None</option><option value="cookie">Session Cookie</option><option value="form">Form Login</option><option value="bearer">Bearer Token</option></select>
-              <div id="cookieAuthFields" class="hidden col-span-2 grid md:grid-cols-2 gap-3"><input type="text" id="cookieName" placeholder="Cookie Name" class="input-cyber" /><input type="text" id="cookieValue" placeholder="Cookie Value" class="input-cyber" /></div>
-              <div id="formAuthFields" class="hidden col-span-2 grid md:grid-cols-2 gap-3"><input type="text" id="username" placeholder="Username or Email" class="input-cyber" /><input type="password" id="password" placeholder="Password" class="input-cyber" /></div>
-              <div id="bearerAuthFields" class="hidden col-span-2"><textarea id="bearerToken" placeholder="Bearer Token Value" rows="2" class="input-cyber w-full"></textarea></div>
+              <label for="authMethod" class="sr-only">Authentication Method</label><select id="authMethod" class="input-cyber col-span-2"><option value="none">None</option><option value="cookie">Session Cookie</option><option value="form">Form Login</option><option value="bearer">Bearer Token</option></select>
+              <div id="cookieAuthFields" class="hidden col-span-2 grid md:grid-cols-2 gap-3"><label for="cookieName" class="sr-only">Cookie Name</label><input type="text" id="cookieName" placeholder="Cookie Name" class="input-cyber" /><label for="cookieValue" class="sr-only">Cookie Value</label><input type="text" id="cookieValue" placeholder="Cookie Value" class="input-cyber" /></div>
+              <div id="formAuthFields" class="hidden col-span-2 grid md:grid-cols-2 gap-3"><label for="username" class="sr-only">Username or Email</label><input type="text" id="username" placeholder="Username or Email" class="input-cyber" /><label for="password" class="sr-only">Password</label><input type="password" id="password" placeholder="Password" class="input-cyber" /></div>
+              <div id="bearerAuthFields" class="hidden col-span-2"><label for="bearerToken" class="sr-only">Bearer Token</label><textarea id="bearerToken" placeholder="Bearer Token Value" rows="2" class="input-cyber w-full"></textarea></div>
             </div>
           </div>
         </form>
@@ -261,24 +268,29 @@
       <div class="modal-footer-dark"><button class="btn btn-sm btn-cyber modal-close">Cancel</button><button form="scanForm" type="submit" class="btn btn-cyber-primary btn-sm"><span class="btn-text">Initiate Scan</span><span class="btn-spinner"></span></button></div>
     </div>
   </div>
-  <div id="confirmModal" class="modal-container hidden">
-    <div class="modal-backdrop"></div>
+
+  <div id="confirmModal" class="modal-container hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <div class="modal-backdrop" tabindex="-1"></div>
     <div class="modal-content-dark w-full max-w-md">
-      <div class="modal-header-dark"><h3 class="modal-title" id="confirmTitle">Confirm Action</h3><button class="modal-close text-slate-400 hover:text-white">&times;</button></div>
+      <div class="modal-header-dark"><h3 class="modal-title" id="confirmTitle">Confirm Action</h3><button class="modal-close text-slate-400 hover:text-white" aria-label="Close modal">&times;</button></div>
       <div class="modal-body-dark bg-slate-800"><p id="confirmText">Are you sure?</p></div>
       <div class="modal-footer-dark"><button class="btn btn-cyber modal-close">Cancel</button><button id="confirmBtn" class="btn btn-danger">Confirm</button></div>
     </div>
   </div>
-  <div id="profileModal" class="modal-container hidden">
-    <div class="modal-backdrop"></div>
+
+  <div id="profileModal" class="modal-container hidden" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-backdrop" tabindex="-1"></div>
     <div class="modal-content-dark max-w-2xl">
-      <div class="modal-header-dark"><h3 class="modal-title text-white">Profile Management</h3><button class="modal-close text-slate-400 hover:text-white">&times;</button></div>
-      <div class="modal-body-dark"><div class="grid grid-cols-1 md:grid-cols-3 gap-6"><div class="md:col-span-1 flex flex-col items-center text-center p-4 border-b md:border-b-0 md:border-r border-slate-700"><div class="w-24 h-24 rounded-full bg-slate-700 flex items-center justify-center mb-3"><svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg></div><h4 id="profileModalUsername" class="font-semibold capitalize truncate w-full text-white">Loading...</h4><p id="profileModalEmail" class="text-sm text-slate-400 truncate w-full">loading...</p></div><div class="md:col-span-2 p-4"><form class="space-y-4"><div><h4 class="font-semibold text-white">Change Password</h4><p class="text-sm text-slate-400">Update your password for enhanced security.</p></div><div class="space-y-3 pt-2"><div><label for="currentPassword" class="text-sm font-medium text-slate-300">Current Password</label><input type="password" id="currentPassword" class="input-cyber w-full mt-1"></div><div><label for="newPassword" class="text-sm font-medium text-slate-300">New Password</label><input type="password" id="newPassword" class="input-cyber w-full mt-1"></div><div><label for="confirmPassword" class="text-sm font-medium text-slate-300">Confirm New Password</label><input type="password" id="confirmPassword" class="input-cyber w-full mt-1"></div></div></form></div></div></div>
+      <div class="modal-header-dark"><h3 class="modal-title text-white" id="profileModalTitle">Profile Management</h3><button class="modal-close text-slate-400 hover:text-white" aria-label="Close modal">&times;</button></div>
+      <div class="modal-body-dark"><div class="grid grid-cols-1 md:grid-cols-3 gap-6"><div class="md:col-span-1 flex flex-col items-center text-center p-4 border-b md:border-b-0 md:border-r border-slate-700"><div class="w-24 h-24 rounded-full bg-slate-700 flex items-center justify-center mb-3"><svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg></div><h4 id="profileModalUsername" class="font-semibold capitalize truncate w-full text-white">Loading...</h4><p id="profileModalEmail" class="text-sm text-slate-400 truncate w-full">loading...</p></div><div class="md:col-span-2 p-4"><form class="space-y-4"><div><h4 class="font-semibold text-white">Change Password</h4><p class="text-sm text-slate-400">Update your password for enhanced security.</p></div><div class="space-y-3 pt-2"><div><label for="currentPassword" class="text-sm font-medium text-slate-300">Current Password</label><input type="password" id="currentPassword" class="input-cyber w-full mt-1"></div><div><label for="newPassword" class="text-sm font-medium text-slate-300">New Password</label><input type="password" id="newPassword" class="input-cyber w-full mt-1"></div><div><label for="confirmPassword" class="text-sm font-medium text-slate-300">Confirm New Password</label><input type="password" id="confirmPassword" class="input-cyber w-full mt-1"></div></div></form></div></div></div>
       <div class="modal-footer-dark"><button class="btn btn-cyber modal-close">Cancel</button><button class="btn btn-cyber-primary"><span class="btn-text">Save Changes</span><span class="btn-spinner"></span></button></div>
     </div>
   </div>
 
-  <div id="toastContainer" class="fixed top-5 right-5 z-[100] space-y-2"></div>
-  <script src="app.js"></script>
+  <!-- Added ARIA live region for toast notifications -->
+  <div id="toastContainer" class="fixed top-5 right-5 z-[100] space-y-2" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Added defer attribute for non-blocking script loading -->
+  <script src="app.js" defer></script>
 </body>
 </html>
