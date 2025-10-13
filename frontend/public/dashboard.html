@@ -4,11 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Awavs Scanner — Dashboard</title>
-  <link href="/output.css" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Preconnect to external domains to speed up initial connection -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- Defer non-critical JavaScript to prevent render-blocking -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+  <!-- Load stylesheets -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  <link href="/output.css" rel="stylesheet">
+
+  <!-- Inline styles -->
   <style>
     body { font-family: 'Inter', ui-sans-serif, system-ui; }
     .prose { max-width: 100%; color: #d1d5db; } /* prose dark mode */
@@ -17,8 +25,8 @@
     .prose h1, .prose h2, .prose h3, .prose h4 { color: #f8fafc; }
     .prose pre { background-color: #0f172a; color: #e2e8f0; }
     #siteTree ul { padding-left: 1rem; } #siteTree li { margin-top: 0.25rem; }
-    #siteTree .folder { font-weight: 600; cursor: pointer; color: #94a3b8; } 
-    #siteTree .folder::before { content: '📁 '; } 
+    #siteTree .folder { font-weight: 600; cursor: pointer; color: #94a3b8; }
+    #siteTree .folder::before { content: '📁 '; }
     #siteTree .file { color: #cbd5e1; }
     #siteTree .file::before { content: '📄 '; }
   </style>
