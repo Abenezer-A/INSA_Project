@@ -107,34 +107,84 @@
       </div>
     </aside>
 
-    <!-- Main Content -->
     <main class="flex-1 flex flex-col overflow-hidden">
-      <header class="header-dark p-4 flex items-center justify-end shrink-0">
-        <div class="flex items-center gap-4">
-          <input id="searchInput" placeholder="Search target, status, vulnerability..." class="input-cyber w-64">
-          <select id="statusFilter" class="input-cyber"><option value="">All statuses</option><option>STARTED</option><option>RUNNING</option><option>COMPLETED</option><option>FAILED</option><option>CANCELLED</option></select>
-          <select id="severityFilter" class="input-cyber"><option value="">All severities</option><option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option><option>INFO</option></select>
-          <button id="clearFilters" class="btn btn-cyber">Clear Filters</button>
-        </div>
-      </header>
+  <header class="header-dark p-4 flex items-center justify-end shrink-0">
+    <div class="flex items-center gap-4">
+      <!-- Added aria-label for accessibility -->
+      <input id="searchInput" placeholder="Search target, status, vulnerability..." class="input-cyber w-64" aria-label="Search scans">
+      <!-- Added aria-label for accessibility -->
+      <select id="statusFilter" class="input-cyber" aria-label="Filter by status">
+        <option value="">All statuses</option>
+        <option>STARTED</option>
+        <option>RUNNING</option>
+        <option>COMPLETED</option>
+        <option>FAILED</option>
+        <option>CANCELLED</option>
+      </select>
+      <!-- Added aria-label for accessibility -->
+      <select id="severityFilter" class="input-cyber" aria-label="Filter by severity">
+        <option value="">All severities</option>
+        <option>CRITICAL</option>
+        <option>HIGH</option>
+        <option>MEDIUM</option>
+        <option>LOW</option>
+        <option>INFO</option>
+      </select>
+      <button id="clearFilters" class="btn btn-cyber">Clear Filters</button>
+    </div>
+  </header>
 
-      <div class="flex-1 overflow-y-auto p-6">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2">
-            <div class="bg-slate-800/50 rounded-lg border border-slate-700">
-              <div class="p-5 flex items-center justify-between border-b border-slate-700">
-                <div>
-                  <h2 class="font-semibold text-lg text-white">Scan History</h2>
-                  <p class="text-sm text-slate-400" id="scanCount">Loading scans...</p>
-                </div>
-                <div class="flex gap-2">
-                  <button id="refreshBtn" class="btn btn-cyber"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 110 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" /></svg></button>
-                  <button id="deleteScansBtn" class="btn btn-danger"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>Delete All</button>
-                </div>
-              </div>
-              <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead class="table-header-dark"><tr class="text-left"><th class="px-5 py-3">ID</th><th class="px-5 py-3">Target</th><th class="px-5 py-3">Status</th><th class="px-5 py-3">Scan Types</th><th class="px-5 py-3">Created</th><th class="px-5 py-3">Vulns</th><th class="px-5 py-3">Actions</th></tr></thead><tbody id="scanTableBody" class="divide-y divide-slate-700"></tbody></table></div>
+  <div class="flex-1 overflow-y-auto p-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2">
+        <div class="bg-slate-800/50 rounded-lg border border-slate-700">
+          <div class="p-5 flex items-center justify-between border-b border-slate-700">
+            <div>
+              <!-- Added id to be used as a label for the table -->
+              <h2 class="font-semibold text-lg text-white" id="scan-history-heading">Scan History</h2>
+              <!-- Added aria-live to announce updates -->
+              <p class="text-sm text-slate-400" id="scanCount" aria-live="polite">Loading scans...</p>
+            </div>
+            <div class="flex gap-2">
+              <!-- Added aria-label for icon-only button -->
+              <button id="refreshBtn" class="btn btn-cyber" aria-label="Refresh scan history">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 110 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
+                </svg>
+              </button>
+              <button id="deleteScansBtn" class="btn btn-danger">
+                <!-- Added aria-hidden to decorative icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+                Delete All
+              </button>
             </div>
           </div>
+          <div class="overflow-x-auto">
+            <!-- Added aria-labelledby for table context -->
+            <table class="min-w-full text-sm" aria-labelledby="scan-history-heading">
+              <thead class="table-header-dark">
+                <tr class="text-left">
+                  <!-- Added scope="col" for table header semantics -->
+                  <th class="px-5 py-3" scope="col">ID</th>
+                  <th class="px-5 py-3" scope="col">Target</th>
+                  <th class="px-5 py-3" scope="col">Status</th>
+                  <th class="px-5 py-3" scope="col">Scan Types</th>
+                  <th class="px-5 py-3" scope="col">Created</th>
+                  <th class="px-5 py-3" scope="col">Vulns</th>
+                  <th class="px-5 py-3" scope="col">Actions</th>
+                </tr>
+              </thead>
+              <!-- Added aria-live to announce when table data is loaded -->
+              <tbody id="scanTableBody" class="divide-y divide-slate-700" aria-live="polite"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
 
           <div class="lg:col-span-1">
             <div class="bg-slate-800/50 rounded-lg border border-slate-700">
