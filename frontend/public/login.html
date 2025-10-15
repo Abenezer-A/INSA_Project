@@ -13,7 +13,7 @@
 <body class="bg-grid flex items-center justify-center min-h-screen text-slate-300">
     <div class="w-full max-w-md">
         <div class="text-center mb-8">
-            <img src="/logo.png" alt="Awavs Logo" class="w-12 h-12 mx-auto mb-4">
+            <img src="/logo.png" alt="Awavs Logo" class="w-12 h-12 mx-auto mb-4" width="48" height="48">
             <h1 class="text-3xl font-bold tracking-tight text-white heading-font">Sign In</h1>
             <p class="text-sm text-slate-400">Don't have an account? <a href="/signup.html" class="font-medium text-cyan-400 hover:text-cyan-300">Sign up</a></p>
         </div>
@@ -28,7 +28,7 @@
                         <label for="password" class="text-sm font-medium text-slate-400">Password</label>
                         <input type="password" id="password" name="password" required class="input-cyber w-full mt-2">
                     </div>
-                    <div id="errorMessage" class="hidden error-cyber"></div>
+                    <div id="errorMessage" class="hidden error-cyber" aria-live="polite"></div>
                     <div>
                         <button type="submit" class="btn btn-cyber-primary w-full py-2.5 text-base">
                             <span class="btn-text">Sign In</span>
@@ -52,6 +52,6 @@
             </div>
         </div>
     </div>
-    <script src="/auth.js"></script>
+    <script src="/auth.js" defer></script>
 </body>
 </html>
